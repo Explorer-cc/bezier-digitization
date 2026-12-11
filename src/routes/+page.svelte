@@ -99,6 +99,7 @@
 	let pendingEditSnapshot: EditorSnapshot | null = null;
 	let imageNudgeSnapshot: EditorSnapshot | null = null;
 	const pressedImageNudgeKeys = new Set<string>();
+	const createdImageUrls = new Set<string>();
 
 	let activeTool = $state<ToolMode>('pan');
 	let image = $state<CanvasImage | null>(null);
@@ -2089,10 +2090,8 @@
 
 	async function loadImage(file: File) {
 		if (!paper || !project) return;
-		if (image?.src) {
-			URL.revokeObjectURL(image.src);
-		}
 		const src = URL.createObjectURL(file);
+		createdImageUrls.add(src);
 		image = {
 			id: crypto.randomUUID(),
 			name: file.name,
@@ -2913,9 +2912,10 @@
 		}
 		pressedImageNudgeKeys.clear();
 		imageNudgeSnapshot = null;
-		if (image?.src) {
-			URL.revokeObjectURL(image.src);
+		for (const url of createdImageUrls) {
+			URL.revokeObjectURL(url);
 		}
+		createdImageUrls.clear();
 		clearCollinearControlSnapPreview();
 		clearClosedPathSnapPreview();
 		canvasResizeObserver?.disconnect();
