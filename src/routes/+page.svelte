@@ -1776,6 +1776,24 @@
 		}, nextStatus);
 	}
 
+	function updateSelectedCurveStrokeWidth(value: number) {
+		if (!selectedCurveIds.length) return;
+		pendingEditSnapshot ??= createEditorSnapshot();
+		curves = curves.map((curve) =>
+			selectedCurveIdSet.has(curve.id) ? { ...curve, strokeWidth: value } : curve
+		);
+		redrawCurves();
+	}
+
+	function commitSelectedCurveStrokeWidth() {
+		finalizePendingEditHistory({
+			key:
+				selectedCurveIds.length > 1
+					? 'status.pathStrokeWidthBatchUpdated'
+					: 'status.pathStrokeWidthUpdated'
+		});
+	}
+
 	function renameSelectedCurve(name: string) {
 		if (!selectedCurveObject) return;
 		const nextName = name.trim();
@@ -2975,6 +2993,8 @@
 				onResetImageTransform={resetSelectedImageTransform}
 				onRenameSelectedCurve={renameSelectedCurve}
 				onUpdateSelectedCurveStyle={updateSelectedCurveStyle}
+				onUpdateSelectedCurveStrokeWidth={updateSelectedCurveStrokeWidth}
+				onCommitSelectedCurveStrokeWidth={commitSelectedCurveStrokeWidth}
 			/>
 		</aside>
 

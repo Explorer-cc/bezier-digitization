@@ -15,7 +15,9 @@
 		onFitImageToCanvas,
 		onResetImageTransform,
 		onRenameSelectedCurve,
-		onUpdateSelectedCurveStyle
+		onUpdateSelectedCurveStyle,
+		onUpdateSelectedCurveStrokeWidth,
+		onCommitSelectedCurveStrokeWidth
 	}: {
 		selectedImage: CanvasImage | null;
 		selectedCurves: CurvePath[];
@@ -31,6 +33,8 @@
 		changes: Partial<Pick<CurvePath, 'stroke' | 'strokeWidth'>>,
 		nextStatus: { key: string }
 	) => void;
+	onUpdateSelectedCurveStrokeWidth: (value: number) => void;
+	onCommitSelectedCurveStrokeWidth: () => void;
 	} = $props();
 
 	let selectedCurveCount = $derived(selectedCurves.length);
@@ -156,13 +160,11 @@
 					step="0.1"
 					type="range"
 					value={selectedCurveCommonStrokeWidth}
-					onchange={(event) =>
-						onUpdateSelectedCurveStyle(
-							{ strokeWidth: Number((event.currentTarget as HTMLInputElement).value) },
-							selectedCurveCount > 1
-								? { key: 'status.pathStrokeWidthBatchUpdated' }
-								: { key: 'status.pathStrokeWidthUpdated' }
+					oninput={(event) =>
+						onUpdateSelectedCurveStrokeWidth(
+							Number((event.currentTarget as HTMLInputElement).value)
 						)}
+					onchange={onCommitSelectedCurveStrokeWidth}
 				/>
 			</label>
 		</div>
