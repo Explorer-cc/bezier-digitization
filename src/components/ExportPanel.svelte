@@ -32,6 +32,14 @@
 		{ id: 'luadraw', label: 'LuaDraw' },
 		{ id: 'cetz', label: 'CeTZ' }
 	];
+
+	function handlePrecisionChange(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const parsed = input.valueAsNumber;
+		const next = Number.isFinite(parsed) ? Math.min(6, Math.max(0, Math.round(parsed))) : precision;
+		onUpdatePrecision(next);
+		input.value = String(next);
+	}
 </script>
 
 <div
@@ -76,8 +84,7 @@
 				min="0"
 				type="number"
 				value={precision}
-				onchange={(event) =>
-					onUpdatePrecision(Number((event.currentTarget as HTMLInputElement).value))}
+				onchange={handlePrecisionChange}
 			/>
 		</label>
 	</div>
