@@ -18,7 +18,7 @@ const samePoint = (a: Point, b: Point) => Math.abs(a.x - b.x) < 1e-9 && Math.abs
 export function formatNumber(value: number, precision: number) {
 	const fixed = value.toFixed(precision);
 	if (Number(fixed) === 0) return '0';
-	return fixed.replace(/\.?0+$/, '') || '0';
+	return fixed.includes('.') ? fixed.replace(/\.?0+$/, '') : fixed;
 }
 
 export function formatPoint(point: Point, precision: number) {

@@ -54,6 +54,15 @@ describe('TikZ exporter', () => {
 		expect(formatNumber(-0.004, 2)).toBe('0');
 	});
 
+	it('keeps integer trailing zeros when precision is zero', () => {
+		expect(formatNumber(100, 0)).toBe('100');
+		expect(formatNumber(10, 0)).toBe('10');
+		expect(formatNumber(120, 0)).toBe('120');
+		expect(formatNumber(100, 2)).toBe('100');
+		expect(formatNumber(100.5, 2)).toBe('100.5');
+		expect(formatNumber(1.5, 2)).toBe('1.5');
+	});
+
 	it('exports cubic Bezier controls', () => {
 		expect(
 			exportCurvesToTikz([curve], system, {
