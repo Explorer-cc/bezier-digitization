@@ -1,5 +1,6 @@
 import { getBasis } from '../core/coordinate';
 import { getImageCenter } from '../core/image';
+import type { CurvePath } from '../core/types';
 import type { EditorState } from '../editor/state.svelte';
 import { createOverlays, type Overlays } from './overlays';
 
@@ -13,6 +14,10 @@ interface SceneLayers {
 
 type ImageSize = { width: number; height: number };
 type CalibrationHandle = 'origin' | 'unit';
+interface RenderedCurve {
+	path: paper.Path;
+	curve: CurvePath;
+}
 
 export interface Renderer {
 	readonly layers: SceneLayers;
@@ -36,6 +41,7 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 	};
 	const overlays = createOverlays(paper, state, layers, syncLayerOrder);
 	let referenceRaster: paper.Raster | null = null;
+	const renderedCurves = new Map<string, RenderedCurve>();
 
 	function syncLayerOrder() {
 		layers.curves.sendToBack();
@@ -179,27 +185,61 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 	}
 
 	function redrawCurves() {
-		layers.curves.removeChildren();
+		syncCurvePaths();
+		overlays.drawObjectSelectionOverlay();
+	}
+
+	function syncCurvePaths() {
 		const { selectedCurveIdSet, curves } = state;
+		const next = new Map<string, RenderedCurve>();
 		for (const curve of curves) {
 			const selected = selectedCurveIdSet.has(curve.id);
-			const path = new paper.Path({
-				strokeColor: selected ? '#2563eb' : curve.stroke,
-				strokeWidth: selected ? curve.strokeWidth + 1 : curve.strokeWidth,
-				parent: layers.curves,
-				data: { curveId: curve.id, objectType: 'curve' }
-			});
-			if (curve.segments.length) path.moveTo(curve.segments[0].start);
-			for (const segment of curve.segments) {
-				path.cubicCurveTo(segment.control1, segment.control2, segment.end);
+			const rendered = renderedCurves.get(curve.id);
+			if (
+				rendered &&
+				rendered.curve.segments === curve.segments &&
+				rendered.curve.closed === curve.closed
+			) {
+				applyCurveStyle(rendered.path, curve, selected);
+				next.set(curve.id, { path: rendered.path, curve });
+				continue;
 			}
-			path.closed = curve.closed;
+			const path = createCurvePath(curve, selected);
+			if (rendered) {
+				path.insertAbove(rendered.path);
+				rendered.path.remove();
+			}
+			next.set(curve.id, { path, curve });
 		}
-		overlays.drawObjectSelectionOverlay();
+		for (const [id, rendered] of renderedCurves) {
+			if (!next.has(id)) rendered.path.remove();
+		}
+		renderedCurves.clear();
+		for (const [id, rendered] of next) renderedCurves.set(id, rendered);
+	}
+
+	function createCurvePath(curve: CurvePath, selected: boolean) {
+		const path = new paper.Path({
+			parent: layers.curves,
+			data: { curveId: curve.id, objectType: 'curve' }
+		});
+		if (curve.segments.length) path.moveTo(curve.segments[0].start);
+		for (const segment of curve.segments) {
+			path.cubicCurveTo(segment.control1, segment.control2, segment.end);
+		}
+		path.closed = curve.closed;
+		applyCurveStyle(path, curve, selected);
+		return path;
+	}
+
+	function applyCurveStyle(path: paper.Path, curve: CurvePath, selected: boolean) {
+		path.strokeColor = new paper.Color(selected ? '#2563eb' : curve.stroke);
+		path.strokeWidth = selected ? curve.strokeWidth + 1 : curve.strokeWidth;
 	}
 
 	function destroy() {
 		removeReference();
+		renderedCurves.clear();
 		overlays.clearPointModePreview();
 		overlays.clearCollinearControlSnapPreview();
 		overlays.clearSnapPreviewCircle();
