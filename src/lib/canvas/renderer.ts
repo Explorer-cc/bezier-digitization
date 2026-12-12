@@ -25,6 +25,7 @@ export interface Renderer {
 	readonly overlays: Overlays;
 	drawCalibration(activeHandle?: CalibrationHandle | null): void;
 	redrawCurves(): void;
+	updateSelectedCurveStyles(): void;
 	syncReferenceRasterToImageState(): void;
 	loadReference(src: string, onLoad: (size: ImageSize) => void): void;
 	syncLayerOrder(): void;
@@ -269,6 +270,21 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 		path.strokeWidth = selected ? curve.strokeWidth + 1 : curve.strokeWidth;
 	}
 
+	function updateSelectedCurveStyles() {
+		const { selectedCurveIdSet, curves } = state;
+		for (const curve of curves) {
+			if (!selectedCurveIdSet.has(curve.id)) continue;
+			const rendered = renderedCurves.get(curve.id);
+			if (!rendered) {
+				syncCurvePaths();
+				overlays.drawObjectSelectionOverlay();
+				return;
+			}
+			applyCurveStyle(rendered.path, curve, true);
+			rendered.curve = curve;
+		}
+	}
+
 	function destroy() {
 		removeReference();
 		renderedCurves.clear();
@@ -286,6 +302,7 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 		overlays,
 		drawCalibration,
 		redrawCurves,
+		updateSelectedCurveStyles,
 		syncReferenceRasterToImageState,
 		loadReference,
 		syncLayerOrder,

@@ -46,6 +46,9 @@ export function mountCanvas(
 			case 'curves':
 				renderer.redrawCurves();
 				break;
+			case 'style':
+				renderer.updateSelectedCurveStyles();
+				break;
 			case 'calibration':
 				renderer.drawCalibration(pointer.calibrationHandle);
 				break;

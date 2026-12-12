@@ -4,7 +4,7 @@ import { createHistory } from './history';
 import { createSelection } from './selection';
 import type { EditorState, StatusDescriptor } from './state.svelte';
 
-export type Change = 'curves' | 'image' | 'opacity' | 'calibration' | 'restore';
+export type Change = 'curves' | 'style' | 'image' | 'opacity' | 'calibration' | 'restore';
 
 export function createEditor(
 	state: EditorState,
@@ -69,7 +69,7 @@ export function createEditor(
 		state.curves = state.curves.map((curve) =>
 			state.selectedCurveIdSet.has(curve.id) ? { ...curve, ...changes } : curve
 		);
-		render('curves');
+		render('style');
 		if (status) finish(status.key, status.values);
 	}
 
