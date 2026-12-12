@@ -41,6 +41,7 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 	};
 	const overlays = createOverlays(paper, state, layers, syncLayerOrder);
 	let referenceRaster: paper.Raster | null = null;
+	let calibrationKey = '';
 	const renderedCurves = new Map<string, RenderedCurve>();
 
 	function syncLayerOrder() {
@@ -93,6 +94,38 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 	}
 
 	function drawCalibration(activeHandle: CalibrationHandle | null = null) {
+		const key = calibrationSignature(activeHandle);
+		if (key !== calibrationKey) {
+			calibrationKey = key;
+			rebuildCalibration(activeHandle);
+		}
+		overlays.drawObjectSelectionOverlay();
+	}
+
+	function calibrationSignature(activeHandle: CalibrationHandle | null) {
+		const { coordinateSystem, showGrid } = state;
+		const { originCanvas, xAxisPoint, yAxisPoint, unitCanvasLength, unitRealLength } =
+			coordinateSystem;
+		const { bounds, zoom } = paper.view;
+		return [
+			originCanvas.x,
+			originCanvas.y,
+			xAxisPoint.x,
+			xAxisPoint.y,
+			yAxisPoint ? `${yAxisPoint.x},${yAxisPoint.y}` : '',
+			unitCanvasLength,
+			unitRealLength,
+			showGrid,
+			zoom,
+			bounds.x,
+			bounds.y,
+			bounds.width,
+			bounds.height,
+			activeHandle ?? ''
+		].join('|');
+	}
+
+	function rebuildCalibration(activeHandle: CalibrationHandle | null) {
 		const layer = layers.calibration;
 		layer.removeChildren();
 		const { coordinateSystem } = state;
@@ -181,7 +214,6 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 			fontSize: 12 / zoom,
 			parent: layer
 		});
-		overlays.drawObjectSelectionOverlay();
 	}
 
 	function redrawCurves() {
