@@ -195,7 +195,7 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 			}
 			path.closed = curve.closed;
 		}
-		drawCalibration();
+		overlays.drawObjectSelectionOverlay();
 	}
 
 	function destroy() {

@@ -41,6 +41,7 @@ export function mountCanvas(
 				pointer.clearGesture();
 				renderer.syncReferenceRasterToImageState();
 				renderer.redrawCurves();
+				renderer.drawCalibration(pointer.calibrationHandle);
 				break;
 			case 'curves':
 				renderer.redrawCurves();
