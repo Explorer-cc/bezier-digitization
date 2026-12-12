@@ -50,3 +50,13 @@ export type ExportOptions = {
 	precision: number;
 	format: ExportFormat;
 };
+
+export type ImageResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+export type ImageHandle = 'move' | 'rotate' | ImageResizeHandle;
+export type ImageTransformSnapshot = Pick<CanvasImage, 'x' | 'y' | 'width' | 'height' | 'rotation'>;
+
+export type CurveHandle = {
+	curveId: string;
+	kind: 'anchor' | 'control1' | 'control2';
+	index: number;
+};

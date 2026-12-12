@@ -7,6 +7,31 @@ export const defaultCoordinateSystem: CoordinateSystem = {
 	unitRealLength: 1
 };
 
+export function initialCoordinates(size: { width: number; height: number }): CoordinateSystem {
+	return moveOrigin(defaultCoordinateSystem, { x: size.width / 2, y: size.height / 2 });
+}
+
+export function moveOrigin(system: CoordinateSystem, point: Point): CoordinateSystem {
+	const deltaX = point.x - system.originCanvas.x;
+	return {
+		...system,
+		originCanvas: point,
+		xAxisPoint: { x: system.xAxisPoint.x + deltaX, y: point.y }
+	};
+}
+
+export function moveUnit(system: CoordinateSystem, point: Point): CoordinateSystem {
+	const { x, y } = system.originCanvas;
+	const direction = point.x >= x ? 1 : -1;
+	const length = Math.max(Math.abs(point.x - x), 8);
+	return {
+		...system,
+		xAxisPoint: { x: x + direction * length, y },
+		unitCanvasLength: length,
+		unitRealLength: system.unitRealLength || 1
+	};
+}
+
 const subtract = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
 const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
 const scale = (point: Point, amount: number): Point => ({

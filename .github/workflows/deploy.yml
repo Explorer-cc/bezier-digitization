@@ -53,6 +53,14 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}
 
+      - name: Test the built Pages site
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm test:e2e
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}
+          E2E_PREVIEW: '1'
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
