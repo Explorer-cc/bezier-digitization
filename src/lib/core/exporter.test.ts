@@ -69,9 +69,7 @@ describe('TikZ exporter', () => {
 				precision: 2,
 				format: 'tikz'
 			})
-		).toBe(
-			'\\draw[line width=0.4pt, draw=black] (0,0)\n.. controls (0.25,0.5) and (0.75,0.5) .. (1,0);'
-		);
+		).toBe('\\draw[] (0,0)\n.. controls (0.25,0.5) and (0.75,0.5) .. (1,0);');
 	});
 
 	it('exports closed TikZ paths with cycle', () => {

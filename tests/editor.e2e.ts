@@ -38,7 +38,7 @@ const line: Point[] = [
 	[-200, -100],
 	[100, -100]
 ];
-const tikz = '\\draw[line width=0.4pt, draw=black] (-2,1)\n.. controls (-1,1) and (0,1) .. (1,1);';
+const tikz = '\\draw[] (-2,1)\n.. controls (-1,1) and (0,1) .. (1,1);';
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('./');
@@ -125,6 +125,7 @@ test('brush, draft cancellation, closed point path, batch width and deletion', a
 	await trace(page, [...line, [100, -200]], true);
 	await expect(code(page)).toHaveValue(/-- cycle;/);
 	await button(page, '全选').click();
+	await button(page, 'LuaDraw').click();
 	const width = page.getByRole('slider', { name: /线宽.*批量/ });
 	const [sx, sy] = await center(width);
 	await page.mouse.move(sx, sy);
@@ -134,6 +135,8 @@ test('brush, draft cancellation, closed point path, batch width and deletion', a
 	expect(Number(value)).toBeGreaterThan(1);
 	expect((await code(page).inputValue()).split(`line width=${value}pt`)).toHaveLength(3);
 	await page.mouse.up();
+	await button(page, 'TikZ').click();
+	expect((await code(page).inputValue()).match(/^\\draw\[\] /gm)).toHaveLength(2);
 	await button(page, '撤销').click();
 	await expect(width).toHaveValue('0.4');
 	await page.keyboard.press('Delete');

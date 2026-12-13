@@ -39,12 +39,11 @@ export function exportCurveToTikz(
 	options: ExportOptions
 ) {
 	const precision = options.precision;
-	const style = `line width=${formatNumber(curve.strokeWidth, 2)}pt, draw=${colorName(curve.stroke)}`;
 	const firstSegment = curve.segments[0];
 	if (!firstSegment) return '';
 
 	const start = canvasToCoordinate(firstSegment.start, system);
-	const parts = [`\\draw[${style}] ${formatPoint(start, precision)}`];
+	const parts = [`\\draw[] ${formatPoint(start, precision)}`];
 
 	for (const segment of curve.segments) {
 		const control1 = canvasToCoordinate(segment.control1, system);
