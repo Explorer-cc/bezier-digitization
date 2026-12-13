@@ -83,14 +83,10 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 		}
 		if (image && referenceRaster?.loaded) {
 			const naturalSize = state.imageNaturalSize ?? referenceRaster;
-			const minSize = 24 / paper.view.zoom;
 			const center = new paper.Point(getImageCenter(image));
 			referenceRaster.matrix = new paper.Matrix();
 			referenceRaster.position = center;
-			referenceRaster.scale(
-				Math.max(image.width, minSize) / naturalSize.width,
-				Math.max(image.height, minSize) / naturalSize.height
-			);
+			referenceRaster.scale(image.width / naturalSize.width, image.height / naturalSize.height);
 			referenceRaster.position = center;
 			if (image.rotation !== 0) referenceRaster.rotate(image.rotation, center);
 			referenceRaster.opacity = image.opacity;

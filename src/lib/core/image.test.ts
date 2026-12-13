@@ -90,7 +90,8 @@ describe('image resizing', () => {
 		['n', 115, 300, -5, 5, 160, 80],
 		['e', 300, 155, -20, 35, 160, 80],
 		['se', 100, -15, 67, 1, 24, 12],
-		['e', 60, -15, 54, -5, 12, 12]
+		['e', 60, -15, 48, 1, 24, 12],
+		['w', 60, 77, 48, 77, 24, 12]
 	] as const)(
 		'anchors the opposite rotated handle on Shift-drag of %s to (%i, %i)',
 		(handle, px, py, x, y, width, height) => {
@@ -101,6 +102,21 @@ describe('image resizing', () => {
 			expect(result.rotation).toBe(90);
 		}
 	);
+
+	it.each([
+		['n', 300, 250, 36, 124],
+		['s', -100, 0, 36, 20],
+		['nw', 120, 240, 62, 124]
+	] as const)('clamps a portrait Shift-drag from %s proportionally', (handle, px, py, x, y) => {
+		const portrait = { ...start, width: 100, height: 200 };
+		expect(resizeImage(portrait, handle, { x: px, y: py }, true, 0.5)).toEqual({
+			x,
+			y,
+			width: 48,
+			height: 96,
+			rotation: 0
+		});
+	});
 
 	it('stops a free corner drag at 24 screen pixels rather than flipping the image', () => {
 		expect(resizeImage(start, 'nw', { x: 150, y: 120 }, false, 0.5)).toEqual({

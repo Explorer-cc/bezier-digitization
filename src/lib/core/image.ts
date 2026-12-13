@@ -87,53 +87,35 @@ export function resizeImage(
 	const localX = dx * cos + dy * sin;
 	const localY = dy * cos - dx * sin;
 	const minSize = 24 / zoom;
-	const west = handle.includes('w');
-	const east = handle.includes('e');
-	const north = handle.includes('n');
-	const south = handle.includes('s');
-	let left = -start.width / 2;
-	let right = start.width / 2;
-	let top = -start.height / 2;
-	let bottom = start.height / 2;
+	const dirX = handle.includes('w') ? -1 : handle.includes('e') ? 1 : 0;
+	const dirY = handle.includes('n') ? -1 : handle.includes('s') ? 1 : 0;
+	const dragWidth = dirX ? start.width / 2 + dirX * localX : 0;
+	const dragHeight = dirY ? start.height / 2 + dirY * localY : 0;
+	let width: number;
+	let height: number;
 
 	if (preserveAspectRatio) {
-		const aspect = start.width / start.height;
-		let width = Math.max(west ? right - localX : localX - left, minSize);
-		let height = Math.max(north ? bottom - localY : localY - top, minSize);
-		// An edge drives one dimension; a corner uses the larger proportional change.
-		if (handle === 'e' || handle === 'w' || ((west || east) && width / aspect >= height)) {
-			height = Math.max(width / aspect, minSize);
-		} else {
-			width = Math.max(height * aspect, minSize);
-		}
-		if (west) left = right - width;
-		else if (east) right = left + width;
-		else {
-			left = -width / 2;
-			right = width / 2;
-		}
-		if (north) top = bottom - height;
-		else if (south) bottom = top + height;
-		else {
-			top = -height / 2;
-			bottom = height / 2;
-		}
+		// Edges drive one axis, corners drive both. Clamp the scale, not each side.
+		const scale = Math.max(
+			dragWidth / start.width,
+			dragHeight / start.height,
+			minSize / Math.min(start.width, start.height)
+		);
+		width = start.width * scale;
+		height = start.height * scale;
 	} else {
-		if (west) left = Math.min(localX, right - minSize);
-		if (east) right = Math.max(localX, left + minSize);
-		if (north) top = Math.min(localY, bottom - minSize);
-		if (south) bottom = Math.max(localY, top + minSize);
+		width = Math.max(dirX ? dragWidth : start.width, minSize);
+		height = Math.max(dirY ? dragHeight : start.height, minSize);
 	}
 
-	const width = right - left;
-	const height = bottom - top;
-	const offsetX = (left + right) / 2;
-	const offsetY = (top + bottom) / 2;
+	// Shift the center by half the size change to keep the opposite handle fixed.
+	const offsetX = (dirX * (width - start.width)) / 2;
+	const offsetY = (dirY * (height - start.height)) / 2;
 	return {
 		x: center.x + (offsetX * cos - offsetY * sin) - width / 2,
 		y: center.y + (offsetX * sin + offsetY * cos) - height / 2,
-		width: Math.max(width, minSize),
-		height: Math.max(height, minSize),
+		width,
+		height,
 		rotation: start.rotation
 	};
 }

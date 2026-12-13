@@ -5,6 +5,7 @@ The [editor](https://explorer-cc.github.io/bezier-digitization/) runs entirely i
 ## Current scope
 
 - Import a reference image, transform it and trace editable cubic Bezier paths with the brush or point tool.
+- Hold Shift to keep the image's proportions as the shorter side shrinks to 24 screen pixels, even after rotation.
 - Edit anchors and handles on the canvas, select multiple curves, and adjust their styles together.
 - Calibrate a horizontal reference distance to the right of the origin. Independent positive X and Y unit values default to `1`. Moving the handle never reverses either axis.
 - Snap to integer grid intersections, path endpoints and control-point directions. Keep snap previews separate from stored curves.
@@ -15,7 +16,6 @@ The [editor](https://explorer-cc.github.io/bezier-digitization/) runs entirely i
 
 ## Open work
 
-- Preserve the aspect ratio at the minimum image size during Shift-resize, including rotated images.
 - Save and reload the image, transformations, curves and calibration as a project.
 - Improve multi-curve editing and add on-canvas lock and opacity controls for the reference image.
 - Evaluate an explicit calibration reset, optional axis snapping and configurable major grid intervals.

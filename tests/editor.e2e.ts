@@ -290,6 +290,34 @@ test('rotated image, proportional resize, lock, pan, reset and deletion', async 
 	await expect.poll(() => redAt(page, 60, 20)).toBe(true);
 });
 
+test('Shift-resize keeps a rotated image proportional at minimum size and after zoomed redo', async ({
+	page
+}) => {
+	await importImage(page);
+	const [x, y] = await center(page.locator('canvas'));
+	await drag(page, [x, y - 88], [x + 88, y]);
+	await page.keyboard.down('Shift');
+	await drag(page, [x, y + 120], [x, y - 150]);
+	await page.keyboard.up('Shift');
+	await page.keyboard.press('Escape');
+
+	// The top stays at -120. A 2:1 image rotated 90° covers 24 × 48 screen pixels.
+	await expect.poll(() => redAt(page, 9, -117)).toBe(true);
+	await expect.poll(() => redAt(page, 9, -75)).toBe(true);
+	await expect.poll(() => redAt(page, 9, -68)).toBe(false);
+	await expect.poll(() => redAt(page, 16, -92)).toBe(false);
+
+	// Restoring a transform at a different zoom must not reapply the drag minimum.
+	await page.mouse.move(x, y - 96);
+	for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 100);
+	await expect.poll(() => redAt(page, 9, -92)).toBe(false);
+	await page.keyboard.press('Control+z');
+	await expect.poll(() => redAt(page, 9, -92)).toBe(true);
+	await page.keyboard.press('Control+y');
+	await expect.poll(() => redAt(page, 3, -92)).toBe(true);
+	await expect.poll(() => redAt(page, 9, -92)).toBe(false);
+});
+
 async function importBrokenImage(page: Page) {
 	await button(page, '上传图片').click();
 	await page.locator('input[type=file]').setInputFiles({
