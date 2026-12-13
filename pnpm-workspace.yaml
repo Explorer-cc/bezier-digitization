@@ -1,8 +1,6 @@
-onlyBuiltDependencies:
-  - '@tailwindcss/oxide'
-  - esbuild
-ignoredBuiltDependencies:
-  - es5-ext
+engineStrict: true
+storeDir: .pnpm-store
 allowBuilds:
+  '@tailwindcss/oxide': true
   es5-ext: false
   esbuild: true

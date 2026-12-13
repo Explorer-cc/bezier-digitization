@@ -1,6 +1,6 @@
 # Bezier Digitization
 
-[中文说明](README.zh-CN.md)
+[Open the editor](https://explorer-cc.github.io/bezier-digitization/) · [中文说明](README.zh-CN.md)
 
 Browser-based curve digitization and export tool for tracing reference images into editable cubic Bezier paths.
 
@@ -13,8 +13,16 @@ Browser-based curve digitization and export tool for tracing reference images in
 - Trace point-by-point cubic Bezier paths.
 - Edit curve anchors and control handles directly on the canvas.
 - Snap to calibrated grid points and nearby path endpoints.
-- Set a coordinate origin and horizontal unit length calibration.
+- Set the origin and calibrate the X and Y axes independently.
 - Export selected curves as TikZ, LuaDraw, or CeTZ code.
+
+## Coordinate calibration
+
+1. Choose **Move** and drag the black origin to the intersection of the axes in the reference image.
+2. Drag the blue handle horizontally to mark a known distance. It stays to the right of the origin: positive X points right and positive Y points up.
+3. In **Coordinate Calibration** on the left, enter the number of X and Y units represented by that same distance. Both start at `1`. Use positive numbers, including decimals.
+
+For example, with a 100 px reference, X = 2 and Y = 5, a point 50 px right and 20 px above the origin exports as `(1,1)`. The grid, snapping and all three export formats use the same calibration. Changing it leaves the traced paths in place and can be undone.
 
 ## Development
 
@@ -30,11 +38,13 @@ Start the development server:
 pnpm dev --host 127.0.0.1 --port 5189 --strictPort
 ```
 
-Run checks and tests:
+Run checks and tests with Node.js 22 and pnpm 11. Install Chromium once for the Playwright tests. Stop the dev server first so the tests can use port 5189.
 
 ```powershell
 pnpm check
 pnpm test
+pnpm exec playwright install --only-shell chromium
+pnpm test:e2e
 ```
 
 Build for production:
@@ -52,6 +62,8 @@ $env:BASE_PATH='/bezier-digitization'
 pnpm check
 pnpm test
 pnpm build
+$env:E2E_PREVIEW='1'
+pnpm test:e2e
 pnpm preview
 ```
 
@@ -77,8 +89,8 @@ Supported image formats depend on browser support for common web image types.
 
 The export panel currently supports:
 
-- TikZ paths using `.. controls .. and ..`
-- LuaDraw `g:Dbezier(...)` output for open paths
+- TikZ paths using `\draw[]` and `.. controls .. and ..`. The empty options let the surrounding document control the style.
+- LuaDraw `g:Dbezier(...)` for open paths and `g:Dpath(...)` for closed paths
 - CeTZ `bezier(...)` output
 
 Export precision is configurable in the UI.
@@ -90,5 +102,5 @@ Export precision is configurable in the UI.
 - TypeScript
 - Paper.js
 - Tailwind CSS through `@tailwindcss/vite`
-- Vitest
+- Vitest for unit tests and Playwright for browser tests
 - pnpm

@@ -2,15 +2,15 @@
 
 ## Project Snapshot
 
-- **Product**: Web-based curve digitization and TikZ export tool.
-- **Current app state**: Early SvelteKit MVP with a single-page Paper.js canvas workflow.
+- **Product**: Browser-based curve digitization and TikZ, LuaDraw and CeTZ export.
+- **Current app state**: A single-page Paper.js editor published on GitHub Pages.
 - **Framework**: SvelteKit 2 with Svelte 5 runes enabled project-wide.
 - **Language**: TypeScript.
 - **Package manager**: pnpm.
 - **Styling**: Tailwind CSS through `@tailwindcss/vite`.
-- **Deployment adapter**: Currently `@sveltejs/adapter-vercel`; planned migration to `@sveltejs/adapter-static` for GitHub Pages.
+- **Deployment adapter**: `@sveltejs/adapter-static` for GitHub Pages.
 - **Runtime dependencies**: `paper`, `@lucide/svelte`, `svelte-i18n`.
-- **Test runner**: Vitest.
+- **Tests**: Vitest for unit tests and Playwright for browser acceptance tests.
 
 The immediate product direction is browser-first. Do not add Electron, Tauri, or other desktop packaging until the web workflow is proven and explicitly requested.
 
@@ -20,7 +20,7 @@ The immediate product direction is browser-first. Do not add Electron, Tauri, or
 src/
   components/
     BrushSettings.svelte        # Brush color, pt width, simplify, smoothing, and snap controls.
-    CalibrationSettings.svelte  # Unit length input and grid display toggle.
+    CalibrationSettings.svelte  # Independent X and Y units and grid display toggle.
     CanvasWorkspace.svelte      # Canvas element with status overlay and reset-view button.
     CurveListPanel.svelte       # Curve list with multi-selection, delete, and clear actions.
     ExportPanel.svelte          # Export format selector, precision, code output, and download.
@@ -31,18 +31,22 @@ src/
     Toolbar.svelte              # Move, brush, point, undo, and redo controls.
   routes/
     +layout.svelte       # Imports global CSS and favicon.
-    +page.svelte         # Paper.js canvas lifecycle, state management, and component orchestration.
+    +page.svelte         # Editor creation, canvas mount and component orchestration.
     layout.css           # Tailwind CSS import.
 
   lib/
+    canvas/              # Paper.js runtime, rendering, overlays, hit-testing and input.
+    editor/              # EditorState, commands, history, selection, settings and layout.
     core/
       types.ts           # Explicit geometry, image, tool, and export types.
       coordinate.ts      # Coordinate calibration and canvas/math conversion.
       coordinate.test.ts # Vitest coverage for coordinate conversion.
-      exporter.ts        # TikZ formatting and export logic.
-      exporter.test.ts   # Vitest coverage for cubic Bezier TikZ export.
-      image.ts           # Zoom-aware reference-image keyboard nudge calculations.
-      image.test.ts      # Vitest coverage for image keyboard nudge deltas.
+      exporter.ts        # TikZ, LuaDraw and CeTZ formatting.
+      exporter.test.ts   # Export and precision tests.
+      curve.ts           # Cubic path construction and edits.
+      snapping.ts        # Grid, endpoint and control-handle snapping.
+      image.ts           # Reference-image transforms and keyboard nudging.
+      image.test.ts      # Reference-image geometry tests.
       image-import.ts    # Image-file validation and clipboard-file creation helpers.
       image-import.test.ts # Vitest coverage for image import helpers.
     i18n/
@@ -52,7 +56,10 @@ src/
     i18n.ts              # svelte-i18n initialization, persistence, and locale helpers.
     i18n.test.ts         # Locale normalization and translation-key consistency tests.
     assets/
-      favicon.svg
+      beziericon.svg
+
+tests/
+  editor.e2e.ts          # Chromium tests against the dev server or static preview.
 
 static/
   robots.txt
@@ -62,14 +69,14 @@ Generated or environment-specific folders such as `.svelte-kit`, `.vercel`, `.pn
 
 ## Current Implementation Notes
 
-The main screen is orchestrated by `src/routes/+page.svelte`, which owns the Paper.js canvas lifecycle and all application state. The UI has been extracted into ten Svelte components under `src/components/`:
+`src/routes/+page.svelte` wires `EditorState` and editor commands to the UI. `src/lib/canvas/runtime.ts` owns the Paper.js lifecycle. The UI has ten Svelte components under `src/components/`:
 
 - `Header.svelte` — app title bar, language switcher, and image-upload dialog trigger.
 - `ImageUploadDialog.svelte` — modal image import through file selection, drag-and-drop, or clipboard paste.
 - `LanguageSwitcher.svelte` — Chinese/English locale switching with persisted user selection.
 - `Toolbar.svelte` — move/brush/point tool switching and undo/redo buttons (pan label: "移动"; move is the default tool and appears first).
 - `BrushSettings.svelte` — brush color, pt-based width, simplify tolerance, automatic smoothing, and snap controls (uses `$bindable` for two-way state binding).
-- `CalibrationSettings.svelte` — real unit length input and grid display toggle.
+- `CalibrationSettings.svelte` — X and Y unit values for a shared reference length and a grid toggle.
 - `CanvasWorkspace.svelte` — canvas element with status overlay and reset-view button (exposes `canvas` and `hostElement` refs via `$bindable`).
 - `ObjectPropertiesPanel.svelte` — shared property editor for selected images and curves.
 - `CurveListPanel.svelte` — curve list with multi-selection, delete, clear, and select-all actions.
@@ -116,8 +123,7 @@ Still remaining for that goal:
 - Add on-canvas lock toggle and opacity control rendered as Paper.js graphics at the image top-right corner.
 - Richer multi-curve editing affordances beyond batch styling and single-curve handle editing.
 - Project save/load for image, curves, and calibration state.
-- A more deliberate responsive pass once the object model settles.
-- Shared stores in `src/stores.ts` to further reduce `+page.svelte` responsibility.
+- Further refinement for short viewports.
 
 ## Product Requirement
 
@@ -128,11 +134,11 @@ Build a focused curve digitization tool, not a general design application. The t
 3. Draw or trace curves with a brush or path tool.
 4. Convert freehand strokes into editable cubic Bezier segments.
 5. Let the user set the coordinate origin.
-6. Let the user set coordinate unit length by horizontally dragging the visible unit-vector point and assigning a real coordinate distance.
+6. Drag the unit point to the right of the origin and enter the X and Y unit values for that distance.
 7. Convert canvas coordinates into calibrated mathematical coordinates.
 8. Export selected curves as path code.
 
-Keep the x-axis horizontal and the y-axis vertical for the first version.
+Keep positive X pointing right and positive Y pointing up. Both unit values default to 1 and must stay positive.
 
 ## MVP Scope
 
@@ -145,9 +151,9 @@ Already present in some form:
 - Optional Paper.js smoothing and configurable simplification.
 - Internal cubic Bezier segment data.
 - Coordinate origin selection.
-- Horizontal unit length calibration.
+- Horizontal reference length with independent X and Y units.
 - TikZ export using `.. controls .. and ..`.
-- TikZ export keeps `\draw[...]` and the start coordinate on the same line.
+- TikZ export keeps `\draw[]` and the start coordinate on the same line, with empty style options.
 - LuaDraw export using `g:Dbezier(...)` for open paths.
 - CeTZ export using `bezier(...)`.
 - Export precision setting.
@@ -178,10 +184,6 @@ Already present in some form:
 Still incomplete or not yet implemented:
 
 - On-canvas image controls: lock toggle and opacity indicator as Paper.js graphics on the selection overlay.
-- Shared stores in `src/stores.ts`.
-- Web Worker processing under `src/lib/workers`.
-- API routes under `src/routes/api`.
-- LLM provider abstraction under `src/lib/llm`.
 - Full project save/load.
 - Dedicated responsive cleanup for very short viewport heights.
 - Multi-curve canvas edit affordances beyond the current single-curve handle editor.
@@ -241,15 +243,14 @@ type CurvePath = {
 type CoordinateSystem = {
 	originCanvas: Point;
 	xAxisPoint: Point;
-	yAxisPoint?: Point;
 	unitCanvasLength: number;
-	unitRealLength: number;
+	axisUnits: Point;
 };
 ```
 
 `CanvasImage` currently has: `id, name, src, x, y, width, height, rotation, opacity, locked`.
 
-## GitHub Pages Deployment Plan
+## GitHub Pages Deployment
 
 The deployed product should remain a fully browser-side static application. The current feature set does not require SvelteKit API routes, server-side LLM calls, secret API keys, a database, or server-side user storage. Do not introduce a backend solely for deployment.
 
@@ -257,71 +258,11 @@ Target repository and site:
 
 - GitHub repository: `Explorer-cc/bezier-digitization`.
 - Deployment branch: `main`.
-- Expected project-site URL: `https://explorer-cc.github.io/bezier-digitization/`.
+- Project-site URL: `https://explorer-cc.github.io/bezier-digitization/`.
 - Build artifact directory: `build/`.
 - GitHub Pages publishing source: GitHub Actions.
 
-The following work is still required before the first deployment:
-
-1. Replace the Vercel adapter with the static adapter:
-
-   ```powershell
-   pnpm remove @sveltejs/adapter-vercel --store-dir .pnpm-store
-   pnpm add -D @sveltejs/adapter-static --store-dir .pnpm-store
-   ```
-
-2. Update `svelte.config.js`:
-
-   - Import `@sveltejs/adapter-static` instead of `@sveltejs/adapter-vercel`.
-   - Configure `pages: 'build'` and `assets: 'build'`.
-   - Generate `404.html` as the fallback so future client-side routes can still load through GitHub Pages.
-   - Configure `kit.paths.base` from `process.env.BASE_PATH`, defaulting to an empty string for local development.
-   - Keep the existing project-wide Svelte 5 runes configuration.
-
-   Intended configuration shape:
-
-   ```js
-   import adapter from '@sveltejs/adapter-static';
-
-   /** @type {import('@sveltejs/kit').Config} */
-   const config = {
-     compilerOptions: {
-       runes: ({ filename }) =>
-         filename.split(/[/\\]/).includes('node_modules') ? undefined : true
-     },
-     kit: {
-       adapter: adapter({
-         pages: 'build',
-         assets: 'build',
-         fallback: '404.html'
-       }),
-       paths: {
-         base: process.env.BASE_PATH ?? ''
-       }
-     }
-   };
-
-   export default config;
-   ```
-
-3. Add a `packageManager` field to `package.json` so CI uses the same pnpm major version as local development, currently `pnpm@11.4.0`.
-
-4. Add `.github/workflows/deploy.yml` with these jobs and gates:
-
-   - Trigger on pushes to `main` and manual `workflow_dispatch` runs.
-   - Grant `contents: read`, `pages: write`, and `id-token: write` permissions.
-   - Check out the repository.
-   - Install pnpm and Node.js 22 with pnpm dependency caching.
-   - Run `pnpm install --frozen-lockfile`.
-   - Run `pnpm check` and `pnpm test` before deployment.
-   - Build with `BASE_PATH=/${{ github.event.repository.name }}`.
-   - Upload `build/` using `actions/upload-pages-artifact`.
-   - Deploy the uploaded artifact using `actions/deploy-pages` in a separate `deploy` job.
-   - Use a Pages concurrency group so a newer deployment supersedes an older in-progress deployment.
-
-5. In the GitHub repository settings, open `Settings > Pages` and set the publishing source to `GitHub Actions`.
-
-6. Replace the generated starter `README.md` with project-specific documentation before or alongside the first public deployment. Include the live Pages URL, local development commands, supported import methods, and export formats.
+`.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch. It uses Node.js 22 and the pnpm version pinned in `package.json`. The build job installs with a frozen lockfile, runs checks and unit tests, builds with `BASE_PATH=/${{ github.event.repository.name }}`, and runs Chromium against the static preview before uploading `build/`. The deploy job publishes that artifact. Keep the Pages source set to GitHub Actions.
 
 Local deployment verification must be completed before pushing the workflow:
 
@@ -330,6 +271,9 @@ $env:BASE_PATH='/bezier-digitization'
 pnpm check
 pnpm test
 pnpm build
+pnpm exec playwright install --only-shell chromium
+$env:E2E_PREVIEW='1'
+pnpm test:e2e
 pnpm preview
 ```
 
@@ -343,12 +287,6 @@ Verify all of the following:
 - Paper.js editing, localStorage settings, copy, and download behavior still work.
 - A refresh at the deployed project URL loads the application successfully.
 - No API route, server secret, database, or runtime server process is required.
-
-After the workflow succeeds, the expected site URL is:
-
-```text
-https://explorer-cc.github.io/bezier-digitization/
-```
 
 GitHub Pages is a deliberate deployment constraint for the current product. If a future feature requires protected server execution or persistent cloud data, deploy that backend separately rather than embedding secrets or server assumptions into the static Pages build.
 
@@ -385,6 +323,7 @@ pnpm dev
 pnpm check
 pnpm lint
 pnpm test
+pnpm test:e2e
 pnpm build
 ```
 
