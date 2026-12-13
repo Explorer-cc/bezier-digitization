@@ -13,7 +13,7 @@ const system: CoordinateSystem = {
 	originCanvas: { x: 100, y: 100 },
 	xAxisPoint: { x: 200, y: 100 },
 	unitCanvasLength: 100,
-	unitRealLength: 1
+	axisUnits: { x: 1, y: 1 }
 };
 
 describe('coordinate conversion', () => {
@@ -27,6 +27,13 @@ describe('coordinate conversion', () => {
 		expect(canvas.x).toBeCloseTo(300);
 		expect(canvas.y).toBeCloseTo(200);
 	});
+
+	it('converts independent axis units in both directions around a nonzero origin', () => {
+		const calibrated = { ...system, axisUnits: { x: 2, y: 0.5 } };
+		const point = { x: 150, y: -100 };
+		expect(canvasToCoordinate(point, calibrated)).toEqual({ x: 1, y: 1 });
+		expect(coordinateToCanvas({ x: -2, y: -0.5 }, calibrated)).toEqual({ x: 0, y: 200 });
+	});
 });
 
 describe('calibration handles', () => {
@@ -39,19 +46,18 @@ describe('calibration handles', () => {
 		});
 	});
 
-	it('translates a reversed axis without changing the calibrated scale', () => {
-		const reversed = moveUnit({ ...system, unitRealLength: 3 }, { x: 40, y: 20 });
-		const moved = moveOrigin(reversed, { x: 70, y: 30 });
-		expect(moved.xAxisPoint).toEqual({ x: 10, y: 30 });
-		expect(coordinateToCanvas({ x: 3, y: 3 }, moved)).toEqual({ x: 10, y: 90 });
-		expect(reversed.originCanvas).toEqual({ x: 100, y: 100 });
+	it('translates both handles without changing the calibrated scales', () => {
+		const scaled = moveUnit({ ...system, axisUnits: { x: 3, y: 2 } }, { x: 160, y: 20 });
+		const moved = moveOrigin(scaled, { x: 70, y: 30 });
+		expect(moved.xAxisPoint).toEqual({ x: 130, y: 30 });
+		expect(coordinateToCanvas({ x: 3, y: 2 }, moved)).toEqual({ x: 130, y: -30 });
+		expect(scaled.originCanvas).toEqual({ x: 100, y: 100 });
 	});
 
-	it('keeps the unit handle horizontal and at least eight pixels from the origin', () => {
-		expect(moveUnit(system, { x: 99, y: 0 })).toMatchObject({
-			xAxisPoint: { x: 92, y: 100 },
-			unitCanvasLength: 8
-		});
-		expect(moveUnit(system, system.originCanvas).xAxisPoint).toEqual({ x: 108, y: 100 });
+	it.each([30, 100, 103])('clamps a drag to x=%i to the right of the origin', (x) => {
+		const clamped = moveUnit(system, { x, y: 0 });
+		expect(clamped.xAxisPoint).toEqual({ x: 108, y: 100 });
+		expect(clamped.unitCanvasLength).toBe(8);
+		expect(canvasToCoordinate({ x: 108, y: 92 }, clamped)).toEqual({ x: 1, y: 1 });
 	});
 });

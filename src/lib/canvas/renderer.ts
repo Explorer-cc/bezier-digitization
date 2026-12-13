@@ -1,4 +1,4 @@
-import { getBasis } from '../core/coordinate';
+import { unitSpacing } from '../core/coordinate';
 import { getImageCenter } from '../core/image';
 import type { CurvePath } from '../core/types';
 import type { EditorState } from '../editor/state.svelte';
@@ -105,17 +105,16 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 
 	function calibrationSignature(activeHandle: CalibrationHandle | null) {
 		const { coordinateSystem, showGrid } = state;
-		const { originCanvas, xAxisPoint, yAxisPoint, unitCanvasLength, unitRealLength } =
-			coordinateSystem;
+		const { originCanvas, xAxisPoint, unitCanvasLength, axisUnits } = coordinateSystem;
 		const { bounds, zoom } = paper.view;
 		return [
 			originCanvas.x,
 			originCanvas.y,
 			xAxisPoint.x,
 			xAxisPoint.y,
-			yAxisPoint ? `${yAxisPoint.x},${yAxisPoint.y}` : '',
 			unitCanvasLength,
-			unitRealLength,
+			axisUnits.x,
+			axisUnits.y,
 			showGrid,
 			zoom,
 			bounds.x,
@@ -130,53 +129,42 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 		const layer = layers.calibration;
 		layer.removeChildren();
 		const { coordinateSystem } = state;
-		const { zoom } = paper.view;
+		const { unitCanvasLength, axisUnits } = coordinateSystem;
+		const { zoom, bounds } = paper.view;
+		const { left, right, top, bottom } = bounds;
 		const origin = new paper.Point(coordinateSystem.originCanvas);
 		const xPoint = new paper.Point(coordinateSystem.xAxisPoint);
-		const { xAxis, yAxis } = getBasis(coordinateSystem);
-		const xDirection = new paper.Point(xAxis);
-		const yDirection = new paper.Point(-yAxis.x, -yAxis.y);
-		const rawStep =
-			coordinateSystem.unitCanvasLength /
-			Math.max(Math.abs(coordinateSystem.unitRealLength), 0.0001);
-		const gridStep = rawStep * Math.max(1, Math.ceil(32 / rawStep));
-		const bounds = paper.view.bounds.expand(gridStep * 2);
-		const diagonal = Math.hypot(bounds.width, bounds.height) + gridStep * 4;
-		const xSpan = xDirection.multiply(diagonal);
-		const ySpan = yDirection.multiply(diagonal);
 
-		if (state.showGrid && Number.isFinite(gridStep) && gridStep > 0) {
-			const centerDelta = paper.view.center.subtract(origin);
-			const halfCount = diagonal / gridStep / 2;
-			const drawGrid = (direction: paper.Point, span: paper.Point) => {
-				const center = centerDelta.dot(direction) / gridStep;
-				const start = Math.floor(center - halfCount);
-				const end = Math.ceil(center + halfCount);
-				for (let index = start; index <= end; index++) {
-					if (index === 0) continue;
-					const base = origin.add(direction.multiply(index * gridStep));
-					new paper.Path.Line({
-						from: base.subtract(span),
-						to: base.add(span),
-						strokeColor: '#e4e4e7',
-						strokeWidth: 1 / zoom,
-						parent: layer
-					});
-				}
-			};
-			drawGrid(xDirection, ySpan);
-			drawGrid(yDirection, xSpan);
-		}
-
-		for (const span of [xSpan, ySpan]) {
+		function line(from: [number, number], to: [number, number], isAxis = false) {
 			new paper.Path.Line({
-				from: origin.subtract(span),
-				to: origin.add(span),
-				strokeColor: '#111827',
-				strokeWidth: 2 / zoom,
+				from,
+				to,
+				strokeColor: isAxis ? '#111827' : '#e4e4e7',
+				strokeWidth: (isAxis ? 2 : 1) / zoom,
 				parent: layer
 			});
 		}
+
+		function drawGrid(axis: 'x' | 'y', min: number, max: number) {
+			const spacing = unitSpacing(coordinateSystem, axis);
+			// Thin dense lines independently, always at integer coordinates.
+			const step = spacing * Math.max(1, Math.ceil(8 / (spacing * zoom)));
+			const start = Math.ceil((min - origin[axis]) / step);
+			const end = Math.floor((max - origin[axis]) / step);
+			for (let index = start; index <= end; index++) {
+				if (index === 0) continue;
+				const position = origin[axis] + index * step;
+				if (axis === 'x') line([position, top], [position, bottom]);
+				else line([left, position], [right, position]);
+			}
+		}
+
+		if (state.showGrid) {
+			drawGrid('x', left, right);
+			drawGrid('y', top, bottom);
+		}
+		line([left, origin.y], [right, origin.y], true);
+		line([origin.x, top], [origin.x, bottom], true);
 		new paper.Path.Circle({
 			center: origin,
 			radius: (activeHandle === 'origin' ? 8 : 5) / zoom,
@@ -202,7 +190,8 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 			parent: layer
 		});
 		new paper.PointText({
-			point: origin.add([8 / zoom, -8 / zoom]),
+			point: origin.add([-8 / zoom, 16 / zoom]),
+			justification: 'right',
 			content: '(0,0)',
 			fillColor: '#111827',
 			fontSize: 12 / zoom,
@@ -210,7 +199,23 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 		});
 		new paper.PointText({
 			point: xPoint.add([8 / zoom, -8 / zoom]),
-			content: `x = ${coordinateSystem.unitRealLength}`,
+			content: `x = ${axisUnits.x}`,
+			fillColor: '#2563eb',
+			fontSize: 12 / zoom,
+			parent: layer
+		});
+		const yPoint = origin.subtract([0, unitCanvasLength]);
+		new paper.Path.Line({
+			from: yPoint.subtract([4 / zoom, 0]),
+			to: yPoint.add([4 / zoom, 0]),
+			strokeColor: '#2563eb',
+			strokeWidth: 2 / zoom,
+			parent: layer
+		});
+		new paper.PointText({
+			point: yPoint.add([-8 / zoom, -4 / zoom]),
+			justification: 'right',
+			content: `y = ${axisUnits.y}`,
 			fillColor: '#2563eb',
 			fontSize: 12 / zoom,
 			parent: layer

@@ -12,7 +12,7 @@ const system: CoordinateSystem = {
 	originCanvas: { x: 0, y: 0 },
 	xAxisPoint: { x: 100, y: 0 },
 	unitCanvasLength: 100,
-	unitRealLength: 1
+	axisUnits: { x: 1, y: 1 }
 };
 
 const curve: CurvePath = {
@@ -70,6 +70,15 @@ describe('TikZ exporter', () => {
 				format: 'tikz'
 			})
 		).toBe('\\draw[] (0,0)\n.. controls (0.25,0.5) and (0.75,0.5) .. (1,0);');
+	});
+
+	it('scales control points and endpoints independently without changing the curve', () => {
+		const calibrated = { ...system, axisUnits: { x: 2, y: 5 } };
+		const options = { precision: 2, format: 'tikz' } as const;
+		expect(exportCurvesToTikz([curve], calibrated, options)).toBe(
+			'\\draw[] (0,0)\n.. controls (0.5,2.5) and (1.5,2.5) .. (2,0);'
+		);
+		expect(exportCurvesToTikz([curve], system, options)).toContain('(0.25,0.5)');
 	});
 
 	it('exports closed TikZ paths with cycle', () => {

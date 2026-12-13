@@ -32,7 +32,7 @@ function snapshot(state: EditorSnapshot): EditorSnapshot {
 			...coordinateSystem,
 			originCanvas: { ...coordinateSystem.originCanvas },
 			xAxisPoint: { ...coordinateSystem.xAxisPoint },
-			yAxisPoint: coordinateSystem.yAxisPoint && { ...coordinateSystem.yAxisPoint }
+			axisUnits: { ...coordinateSystem.axisUnits }
 		},
 		showGrid: state.showGrid,
 		selectedCurveIds: [...state.selectedCurveIds],

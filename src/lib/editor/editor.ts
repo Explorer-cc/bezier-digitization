@@ -131,26 +131,31 @@ export function createEditor(
 		transformImage({ x: image.x + delta.x, y: image.y + delta.y });
 	}
 
+	function unitValues() {
+		const { unitCanvasLength, axisUnits } = state.coordinateSystem;
+		return { length: unitCanvasLength.toFixed(1), ...axisUnits };
+	}
+
 	function calibrate(handle: 'origin' | 'unit', point: Point) {
 		if (handle === 'origin') {
 			state.coordinateSystem = moveOrigin(state.coordinateSystem, point);
 			state.setStatus('status.originUpdated', { x: Math.round(point.x), y: Math.round(point.y) });
 		} else {
 			state.coordinateSystem = moveUnit(state.coordinateSystem, point);
-			state.setStatus('status.unitLengthUpdated', {
-				length: state.coordinateSystem.unitCanvasLength.toFixed(1),
-				realLength: state.coordinateSystem.unitRealLength
-			});
+			state.setStatus('status.unitLengthUpdated', unitValues());
 		}
 		render('calibration');
 	}
 
-	function updateUnitRealLength(value: number) {
-		if (!Number.isFinite(value) || value <= 0 || value === state.coordinateSystem.unitRealLength)
-			return;
+	function updateAxisUnit(axis: keyof Point, value: number) {
+		const { coordinateSystem } = state;
+		if (value === coordinateSystem.axisUnits[axis]) return;
 		history.begin();
-		state.coordinateSystem = { ...state.coordinateSystem, unitRealLength: value };
-		finish('status.unitRealLengthUpdated');
+		state.coordinateSystem = {
+			...coordinateSystem,
+			axisUnits: { ...coordinateSystem.axisUnits, [axis]: value }
+		};
+		finish('status.unitLengthUpdated', unitValues());
 		render('calibration');
 	}
 
@@ -179,7 +184,7 @@ export function createEditor(
 		transformImage,
 		moveImage,
 		calibrate,
-		updateUnitRealLength,
+		updateAxisUnit,
 		updateShowGrid
 	};
 }

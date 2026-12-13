@@ -33,9 +33,8 @@ function makeState(): HistoryState {
 		coordinateSystem: {
 			originCanvas: { x: 0, y: 0 },
 			xAxisPoint: { x: 100, y: 0 },
-			yAxisPoint: { x: 0, y: 100 },
 			unitCanvasLength: 100,
-			unitRealLength: 2
+			axisUnits: { x: 2, y: 1 }
 		},
 		showGrid: true,
 		selectedCurveIds: ['c'],
@@ -76,9 +75,9 @@ describe('editor history', () => {
 		state.selectedObject = null;
 		state.coordinateSystem.originCanvas.x = 10;
 		state.coordinateSystem.xAxisPoint.x = 160;
-		state.coordinateSystem.yAxisPoint = undefined;
 		state.coordinateSystem.unitCanvasLength = 150;
-		state.coordinateSystem.unitRealLength = 5;
+		state.coordinateSystem.axisUnits.x = 5;
+		state.coordinateSystem.axisUnits.y = 0.5;
 		state.showGrid = false;
 		history.commit();
 		const edited = structuredClone(state);

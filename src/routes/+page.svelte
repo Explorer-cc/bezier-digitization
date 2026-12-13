@@ -118,9 +118,11 @@
 				bind:closedPathSnapDistance={model.closedPathSnapDistance}
 			/>
 			<CalibrationSettings
-				unitRealLength={model.coordinateSystem.unitRealLength}
+				disabled={!runtime}
+				unitCanvasLength={model.coordinateSystem.unitCanvasLength}
+				axisUnits={model.coordinateSystem.axisUnits}
 				showGrid={model.showGrid}
-				onUpdateUnitRealLength={editor.updateUnitRealLength}
+				onUpdateAxisUnit={editor.updateAxisUnit}
 				onUpdateShowGrid={editor.updateShowGrid}
 			/>
 		</aside>

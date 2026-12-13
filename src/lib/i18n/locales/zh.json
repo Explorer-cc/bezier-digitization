@@ -49,7 +49,8 @@
 	},
 	"calibration": {
 		"title": "坐标校准",
-		"unitRealLength": "真实单位长度",
+		"unitsPerLength": "每 {length} px 对应的单位数",
+		"axisUnits": "{axis} 轴单位",
 		"showGrid": "显示坐标网格"
 	},
 	"workspace": {
@@ -121,8 +122,7 @@
 		"curvesSelected": "已选择 {count} 条曲线",
 		"gridSnap": "格点吸附 ({x}, {y})",
 		"originUpdated": "原点已更新：{x}, {y}",
-		"unitLengthUpdated": "单位长度已更新：{length} px = {realLength}，坐标轴保持水平/垂直",
-		"unitRealLengthUpdated": "已更新真实单位长度",
+		"unitLengthUpdated": "每 {length} px：X 轴 {x}，Y 轴 {y}",
 		"gridShown": "已显示坐标网格",
 		"gridHidden": "已隐藏坐标网格",
 		"closedBezierCurveCreated": "已生成闭合 Bezier 曲线：{count} 段",

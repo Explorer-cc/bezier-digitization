@@ -18,6 +18,12 @@ async function drag(page: Page, from: Point, to: Point) {
 	await page.mouse.up();
 }
 
+async function setUnits(page: Page, axis: 'X' | 'Y', value: string) {
+	const input = page.getByLabel(`${axis} 轴单位`);
+	await input.fill(value);
+	await input.blur();
+}
+
 // Use the real canvas and the visible calibration, not the editor's state.
 async function trace(page: Page, points: Point[], closed = false) {
 	const [x, y] = await center(page.locator('canvas'));
@@ -58,8 +64,15 @@ test('point completion, calibration, precision, format, copy and download', asyn
 	await expect(code(page)).toHaveValue(/\(-1,0\.5\)/);
 	await drag(page, [x, y], [x, y + 100]);
 	await expect(code(page)).toHaveValue(/\(-1,1\)/);
-	await page.getByLabel('真实单位长度').fill('10');
-	await page.getByLabel('真实单位长度').blur();
+	await setUnits(page, 'X', '10');
+	await expect(code(page)).toHaveValue(/\(-10,1\)/);
+	await setUnits(page, 'Y', '4');
+	await expect(code(page)).toHaveValue(/\(-10,4\)/);
+	await button(page, '撤销').click();
+	await expect(page.getByLabel('Y 轴单位')).toHaveValue('1');
+	await expect(code(page)).toHaveValue(/\(-10,1\)/);
+	await button(page, '恢复').click();
+	await expect(page.getByLabel('Y 轴单位')).toHaveValue('4');
 	const precision = page.getByLabel('小数位数');
 	await precision.fill('12');
 	await precision.blur();
@@ -67,11 +80,11 @@ test('point completion, calibration, precision, format, copy and download', asyn
 	await precision.fill('-1');
 	await precision.blur();
 	await expect(precision).toHaveValue('0');
-	await expect(code(page)).toHaveValue(/\(-10,10\)/);
+	await expect(code(page)).toHaveValue(/\(-10,4\)/);
 	await button(page, 'LuaDraw').click();
-	await expect(code(page)).toHaveValue(/^g:Dbezier\(\{Z\(-10,10\)/);
+	await expect(code(page)).toHaveValue(/^g:Dbezier\(\{Z\(-10,4\)/);
 	await button(page, 'CeTZ').click();
-	await expect(code(page)).toHaveValue(/^bezier\(\(-10,10\), \(5,10\)/);
+	await expect(code(page)).toHaveValue(/^bezier\(\(-10,4\), \(5,4\)/);
 	const text = await code(page).inputValue();
 	await button(page, '复制').click();
 	await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(text);
@@ -80,6 +93,34 @@ test('point completion, calibration, precision, format, copy and download', asyn
 	const download = await pending;
 	expect(download.suggestedFilename()).toBe('curves.typ');
 	expect(await readFile(await download.path(), 'utf8')).toBe(text);
+});
+
+test('the unit handle stops right of the origin and can be dragged back out', async ({ page }) => {
+	await trace(page, line);
+	const [x, y] = await center(page.locator('canvas'));
+	await drag(page, [x + 100, y], [x - 100, y + 40]);
+	await expect(code(page)).toHaveValue(/\(-25,12\.5\)/);
+	await drag(page, [x + 8, y], [x + 100, y]);
+	await expect(code(page)).toHaveValue(tikz);
+});
+
+test('independent axis units snap to a rectangular grid and reject invalid edits', async ({
+	page
+}) => {
+	await expect(page.getByLabel('X 轴单位')).toHaveValue('1');
+	await expect(page.getByLabel('Y 轴单位')).toHaveValue('1');
+	await setUnits(page, 'X', '2');
+	await setUnits(page, 'Y', '0.5');
+	for (const value of ['0', '-1', '']) {
+		await setUnits(page, 'Y', value);
+		await expect(page.getByLabel('Y 轴单位')).toHaveValue('0.5');
+	}
+	await page.getByLabel('格点吸附').check();
+	await trace(page, [
+		[-144, -196],
+		[153, -205]
+	]);
+	await expect(code(page)).toHaveValue('\\draw[] (-3,1)\n.. controls (-1,1) and (1,1) .. (3,1);');
 });
 
 test('grid, control angle and endpoint snapping; undo one drag and redo closure', async ({

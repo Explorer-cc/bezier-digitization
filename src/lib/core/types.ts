@@ -22,9 +22,9 @@ export type CurvePath = {
 export type CoordinateSystem = {
 	originCanvas: Point;
 	xAxisPoint: Point;
-	yAxisPoint?: Point;
 	unitCanvasLength: number;
-	unitRealLength: number;
+	/** Coordinate units along each axis for the same canvas reference length. */
+	axisUnits: Point;
 };
 
 export type CanvasImage = {

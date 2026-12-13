@@ -26,9 +26,11 @@ export function createHitTest(paper: paper.PaperScope, state: EditorState, rende
 	function hitCalibrationHandle(point: Point): 'origin' | 'unit' | null {
 		const threshold = 12 / paper.view.zoom;
 		const { originCanvas, xAxisPoint } = state.coordinateSystem;
-		if (distance(point, originCanvas) <= threshold) return 'origin';
-		if (distance(point, xAxisPoint) <= threshold) return 'unit';
-		return null;
+		const originDistance = distance(point, originCanvas);
+		const unitDistance = distance(point, xAxisPoint);
+		if (Math.min(originDistance, unitDistance) > threshold) return null;
+		// The hit areas overlap when the unit handle is near its lower limit.
+		return unitDistance < originDistance ? 'unit' : 'origin';
 	}
 
 	function hitImageHandle(point: paper.Point): Exclude<ImageHandle, 'move'> | null {

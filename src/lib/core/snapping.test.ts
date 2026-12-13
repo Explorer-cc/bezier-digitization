@@ -15,11 +15,11 @@ describe('point snapping', () => {
 			originCanvas: { x: 100, y: 100 },
 			xAxisPoint: { x: 180, y: 100 },
 			unitCanvasLength: 80,
-			unitRealLength: 2
+			axisUnits: { x: 2, y: 4 }
 		};
 		const point = { x: 63, y: 24 };
 		expect(gridSnap(point, system, 5)).toEqual({
-			gridCoordinate: { x: -1, y: 2 },
+			gridCoordinate: { x: -1, y: 4 },
 			targetPoint: { x: 60, y: 20 }
 		});
 		expect(gridSnap(point, system, 4)).toBeNull();
