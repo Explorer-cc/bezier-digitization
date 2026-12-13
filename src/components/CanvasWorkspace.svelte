@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
+	import { Scan } from '@lucide/svelte';
 
 	let {
 		canvasReady,
@@ -20,18 +21,21 @@
 	} = $props();
 </script>
 
-<section bind:this={hostElement} class="relative min-h-0 min-w-0 overflow-hidden bg-zinc-200">
-	<div
-		class="absolute top-3 left-3 z-10 rounded border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-600 shadow-sm"
-	>
-		{overlayStatus}
+<section
+	bind:this={hostElement}
+	class="surface workspace-canvas relative min-h-0 min-w-0 overflow-hidden"
+>
+	<div class="canvas-status" role="status">
+		<span class="truncate">{overlayStatus}</span>
 	</div>
 	<button
-		class="absolute top-3 right-3 z-10 inline-flex h-8 items-center rounded border border-zinc-300 bg-white px-2 text-xs shadow-sm"
+		class="action reset-view"
+		aria-label={$_('workspace.resetView')}
+		title={$_('workspace.resetView')}
 		onclick={onResetView}
 		type="button"
 	>
-		{$_('workspace.resetView')}
+		<Scan size={15} /><span>{$_('workspace.resetView')}</span>
 	</button>
 	<canvas
 		bind:this={canvas}
@@ -46,3 +50,58 @@
 		</div>
 	{/if}
 </section>
+
+<style>
+	.workspace-canvas {
+		isolation: isolate;
+	}
+
+	.workspace-canvas canvas {
+		display: block;
+		touch-action: none;
+	}
+
+	.canvas-status,
+	.action.reset-view {
+		position: absolute;
+		z-index: 1;
+		background: #fffffff2;
+		border: 1px solid var(--line);
+		box-shadow: 0 2px 8px #2034580d;
+	}
+
+	.canvas-status {
+		pointer-events: none;
+		bottom: 14px;
+		left: 14px;
+		display: flex;
+		max-width: calc(100% - 28px);
+		align-items: center;
+		gap: 8px;
+		padding: 6px 12px;
+		border-radius: 18px;
+		color: var(--muted);
+		font-size: 12px;
+	}
+
+	.canvas-status::before {
+		content: '';
+		flex: none;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: #0d9e80;
+	}
+
+	.action.reset-view {
+		top: 14px;
+		right: 14px;
+		font-size: 12px;
+	}
+
+	@media (width < 640px) {
+		.reset-view span {
+			display: none;
+		}
+	}
+</style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Copy, Download } from '@lucide/svelte';
+	import { CodeXml, Copy, Download, SlidersHorizontal } from '@lucide/svelte';
 	import type { ExportFormat } from '$lib/core/types';
 	import { _ } from 'svelte-i18n';
 
@@ -46,28 +46,20 @@
 	role="separator"
 	aria-orientation="horizontal"
 	aria-label={$_('export.resizeCurvesPanel')}
-	class={`h-2 shrink-0 cursor-row-resize border-y border-zinc-200 bg-zinc-100 transition-colors hover:bg-blue-200 ${
-		resizing ? 'bg-blue-300' : ''
-	}`}
+	class="row-grip"
+	class:active={resizing}
 	onpointerdown={onResizeStart}
 ></div>
 
-<section
-	class="min-h-0 overflow-hidden border-b border-zinc-200"
-	style:height={`${settingsHeight}px`}
->
-	<div class="h-full overflow-y-auto p-4">
-		<h2 class="text-sm font-semibold">{$_('export.settings')}</h2>
-		<div class="mt-3">
-			<div class="text-xs text-zinc-600">{$_('export.format')}</div>
-			<div class="mt-1 grid grid-cols-3 gap-1">
+<section class="shrink-0 overflow-hidden" style:height={`${settingsHeight}px`}>
+	<div class="h-full overflow-y-auto px-4 py-3">
+		<h2 class="section-title"><SlidersHorizontal size={16} />{$_('export.settings')}</h2>
+		<div class="mt-2">
+			<div class="segmented grid grid-cols-3" role="group" aria-label={$_('export.format')}>
 				{#each exportFormats as format (format.id)}
 					<button
-						class={`h-8 rounded border text-xs ${
-							exportFormat === format.id
-								? 'border-blue-600 bg-blue-50 text-blue-800'
-								: 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50'
-						}`}
+						class="text-xs font-semibold"
+						aria-pressed={exportFormat === format.id}
 						onclick={() => onUpdateFormat(format.id)}
 						type="button"
 					>
@@ -76,10 +68,10 @@
 				{/each}
 			</div>
 		</div>
-		<label class="mt-3 block text-xs text-zinc-600">
+		<label class="field-row mt-3">
 			{$_('export.precision')}
 			<input
-				class="mt-1 h-9 w-full rounded border border-zinc-300 px-2 text-sm"
+				class="number-field"
 				max="6"
 				min="0"
 				type="number"
@@ -94,39 +86,86 @@
 	role="separator"
 	aria-orientation="horizontal"
 	aria-label={$_('export.resizeCodePanel')}
-	class={`h-2 shrink-0 cursor-row-resize border-y border-zinc-200 bg-zinc-100 transition-colors hover:bg-blue-200 ${
-		resizing ? 'bg-blue-300' : ''
-	}`}
+	class="row-grip"
+	class:active={resizing}
 	onpointerdown={onResizeStart}
 ></div>
 
-<section class="flex min-h-0 flex-1 flex-col overflow-hidden">
-	<div class="flex h-full min-h-0 flex-col p-4">
-		<div class="flex items-center justify-between">
-			<h2 class="text-sm font-semibold">{$_('export.codeOutput')}</h2>
-			<div class="flex items-center gap-2">
-				<button
-					class="inline-flex h-8 items-center gap-2 rounded bg-zinc-950 px-2 text-xs text-white hover:bg-zinc-800"
-					onclick={onCopy}
-					type="button"
-				>
-					<Copy size={14} />
-					{$_('export.copy')}
-				</button>
-				<button
-					class="inline-flex h-8 items-center gap-2 rounded border border-zinc-300 px-2 text-xs"
-					onclick={onDownload}
-					type="button"
-				>
-					<Download size={14} />
-					{$_('export.download')}
-				</button>
-			</div>
+<section class="code-panel flex min-h-40 flex-1 flex-col px-4 pt-3 pb-4">
+	<div class="flex flex-wrap items-center justify-between gap-1">
+		<h2 class="section-title"><CodeXml size={16} />{$_('export.codeOutput')}</h2>
+		<div class="flex gap-1.5">
+			<button
+				class="action small primary"
+				disabled={!exportCode}
+				onclick={onCopy}
+				aria-label={$_('export.copy')}
+				title={$_('export.copy')}
+				type="button"
+			>
+				<Copy size={14} />
+				<span>{$_('export.copy')}</span>
+			</button>
+			<button
+				class="action small"
+				disabled={!exportCode}
+				onclick={onDownload}
+				aria-label={$_('export.download')}
+				title={$_('export.download')}
+				type="button"
+			>
+				<Download size={14} />
+				<span>{$_('export.download')}</span>
+			</button>
 		</div>
-		<textarea
-			class="mt-3 min-h-0 flex-1 resize-none rounded border border-zinc-300 bg-zinc-950 p-3 font-mono text-xs leading-5 text-zinc-100"
-			readonly
-			value={exportCode}
-		></textarea>
 	</div>
+	<textarea
+		class="code-output"
+		aria-label={$_('export.codeOutput')}
+		placeholder={$_('export.empty')}
+		spellcheck={false}
+		readonly
+		value={exportCode}
+	></textarea>
 </section>
+
+<style>
+	.code-panel {
+		container-type: inline-size;
+	}
+
+	@container (width < 296px) {
+		.action span {
+			display: none;
+		}
+
+		.action {
+			min-width: 36px;
+			min-height: 32px;
+		}
+	}
+
+	.code-output {
+		flex: 1;
+		min-height: 42px;
+		margin-top: 12px;
+		resize: none;
+		border-radius: 12px;
+		background: #17263e;
+		color: #d6e9ff;
+		padding: 14px;
+		font:
+			12px/1.7 'Cascadia Code',
+			Consolas,
+			monospace;
+	}
+
+	.code-output:placeholder-shown {
+		background: var(--tint);
+		border: 1px solid var(--line);
+	}
+
+	.code-output::placeholder {
+		color: var(--muted);
+	}
+</style>

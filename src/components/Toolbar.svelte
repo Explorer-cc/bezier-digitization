@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ToolMode } from '$lib/core/types';
-	import { Hand, Pencil, Redo2, Undo2 } from '@lucide/svelte';
+	import { Hand, Pencil, PenTool, Redo2, Undo2, MousePointer2 } from '@lucide/svelte';
 	import { _ } from 'svelte-i18n';
 
 	let {
@@ -22,21 +22,18 @@
 	const tools: Array<{ id: ToolMode; labelKey: string; icon: typeof Pencil }> = [
 		{ id: 'pan', labelKey: 'toolbar.pan', icon: Hand },
 		{ id: 'brush', labelKey: 'toolbar.brush', icon: Pencil },
-		{ id: 'point', labelKey: 'toolbar.point', icon: Pencil }
+		{ id: 'point', labelKey: 'toolbar.point', icon: PenTool }
 	];
 </script>
 
 <section>
-	<h2 class="text-sm font-semibold">{$_('toolbar.title')}</h2>
-	<div class="mt-3 grid grid-cols-3 gap-2">
+	<h2 class="section-title"><MousePointer2 size={16} />{$_('toolbar.title')}</h2>
+	<div class="segmented mt-3 grid grid-cols-3">
 		{#each tools as item (item.id)}
 			{@const Icon = item.icon}
 			<button
-				class={`inline-flex h-10 items-center justify-center gap-2 rounded border text-sm ${
-					activeTool === item.id
-						? 'border-blue-600 bg-blue-50 text-blue-700 shadow-inner'
-						: 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950'
-				}`}
+				class="tool-button"
+				aria-pressed={activeTool === item.id}
 				onclick={() => onSetTool(item.id)}
 				type="button"
 			>
@@ -45,24 +42,12 @@
 			</button>
 		{/each}
 	</div>
-	<div class="mt-3 grid grid-cols-2 gap-2">
-		<button
-			class="inline-flex h-10 w-full items-center justify-center gap-2 rounded border border-zinc-300 bg-white text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-45"
-			disabled={!canUndo}
-			onclick={onUndo}
-			type="button"
-			title="Ctrl+Z"
-		>
+	<div class="mt-2 grid grid-cols-2 gap-2">
+		<button class="action" disabled={!canUndo} onclick={onUndo} type="button" title="Ctrl+Z">
 			<Undo2 size={16} />
 			{$_('toolbar.undo')}
 		</button>
-		<button
-			class="inline-flex h-10 w-full items-center justify-center gap-2 rounded border border-zinc-300 bg-white text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-45"
-			disabled={!canRedo}
-			onclick={onRedo}
-			type="button"
-			title="Ctrl+Y"
-		>
+		<button class="action" disabled={!canRedo} onclick={onRedo} type="button" title="Ctrl+Y">
 			<Redo2 size={16} />
 			{$_('toolbar.redo')}
 		</button>

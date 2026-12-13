@@ -250,3 +250,77 @@ test('layout resets on reload while language persists', async ({ page }) => {
 	await expect(button(page, '上传图片')).toBeVisible();
 	await expect(canvas).toHaveAttribute('width', String(original));
 });
+
+test('narrow screens switch between tools and export without resizing the drawing', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const tools = button(page, '显示左侧面板');
+	await expect(tools).toBeVisible();
+	const canvas = page.locator('canvas');
+	const bounds = await canvas.boundingBox();
+	await tools.click();
+	await button(page, '画笔').click();
+	await button(page, '隐藏左侧面板').click();
+	const [x, y] = await center(canvas);
+	await drag(page, [x - 100, y - 80], [x + 100, y - 80]);
+	await button(page, '显示右侧面板').click();
+	await expect(code(page)).toHaveValue(/\\draw.*controls/s);
+	await expect(button(page, '下载')).toBeInViewport();
+	await tools.click();
+	await expect(code(page)).toBeHidden();
+	await expect(button(page, '描点')).toBeInViewport();
+	await expect(page.getByLabel('名称')).toBeInViewport();
+	expect(await canvas.boundingBox()).toEqual(bounds);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(button(page, '描点')).toBeInViewport();
+	await expect(code(page)).toBeInViewport();
+});
+
+test('small English screens keep export actions and multiple lines of code visible', async ({
+	page
+}) => {
+	await trace(page, line);
+	await button(page, 'EN').click();
+	await page.setViewportSize({ width: 320, height: 568 });
+	await button(page, 'Show right panel').click();
+	await expect(page.getByText('1 curve selected')).toBeVisible();
+	await expect(button(page, 'Copy')).toBeInViewport({ ratio: 1 });
+	await expect(button(page, 'Download')).toBeInViewport({ ratio: 1 });
+	await expect(code(page)).toBeInViewport({ ratio: 1 });
+	const visibleLines = await code(page).evaluate((element) => {
+		const style = getComputedStyle(element);
+		return (
+			(element.clientHeight -
+				parseFloat(style.paddingBlockStart) -
+				parseFloat(style.paddingBlockEnd)) /
+			parseFloat(style.lineHeight)
+		);
+	});
+	expect(visibleLines).toBeGreaterThanOrEqual(2);
+});
+
+test('reduced motion keeps the upload dialog and switches still and restores focus', async ({
+	page
+}) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	const grid = page.getByLabel('格点吸附');
+	await grid.check();
+	await expect(grid).toBeChecked();
+	expect(
+		await grid.evaluate((element) => getComputedStyle(element, '::before').transitionDuration)
+	).toBe('0s');
+	const upload = button(page, '上传图片');
+	await upload.click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toHaveCSS('animation-name', 'none');
+	await page.locator('input[type=file]').setInputFiles({
+		name: 'invalid.txt',
+		mimeType: 'text/plain',
+		buffer: Buffer.from('not an image')
+	});
+	await expect(dialog.getByRole('alert')).toHaveText('请选择或拖入有效的图片文件');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(upload).toBeFocused();
+});

@@ -11,10 +11,10 @@ type Resize = {
 };
 
 const leftPanelMinWidth = 296;
-const minCurvesHeight = 80;
+const minCurvesHeight = 140;
 const minSettingsHeight = 120;
-const preferredSettingsHeight = 210;
-const minOutputHeight = 120;
+const preferredSettingsHeight = 164;
+const minOutputHeight = 160;
 const separatorHeight = 16;
 
 function clamp(value: number, min: number, max: number) {
@@ -23,6 +23,7 @@ function clamp(value: number, min: number, max: number) {
 
 export class PanelLayout {
 	rightPanelHost = $state<HTMLElement>();
+	compact = $state(false);
 	leftPanelWidth = $state(leftPanelMinWidth);
 	rightPanelWidth = $state(360);
 	leftPanelCollapsed = $state(false);
@@ -36,7 +37,9 @@ export class PanelLayout {
 	);
 	readonly resizingRightSection = $derived(this.#resize?.panel === 'curves');
 	readonly workspaceGridColumns = $derived(
-		`${this.leftPanelCollapsed ? 0 : this.leftPanelWidth}px 28px 6px minmax(0, 1fr) 6px 28px ${this.rightPanelCollapsed ? 0 : this.rightPanelWidth}px`
+		this.compact
+			? '0 34px 0 minmax(0, 1fr) 0 34px 0'
+			: `${this.leftPanelCollapsed ? 0 : this.leftPanelWidth}px 32px 6px minmax(0, 1fr) 6px 32px ${this.rightPanelCollapsed ? 0 : this.rightPanelWidth}px`
 	);
 
 	readonly #scheduleCanvasResize: () => void;
@@ -45,9 +48,21 @@ export class PanelLayout {
 		this.#scheduleCanvasResize = scheduleCanvasResize;
 	}
 
+	watchViewport() {
+		const media = window.matchMedia('(max-width: 1023px)');
+		const update = () => {
+			this.#stopResize();
+			this.compact = media.matches;
+			this.leftPanelCollapsed = this.rightPanelCollapsed = this.compact;
+		};
+		update();
+		media.addEventListener('change', update);
+		return () => media.removeEventListener('change', update);
+	}
+
 	fitRightPanelLayoutToAvailableHeight = () => {
 		if (!this.rightPanelHost) return;
-		const height = this.rightPanelHost.getBoundingClientRect().height;
+		const height = this.rightPanelHost.clientHeight;
 		const maxSettingsHeight = Math.max(
 			minSettingsHeight,
 			height - minCurvesHeight - minOutputHeight - separatorHeight
@@ -72,8 +87,10 @@ export class PanelLayout {
 		event.stopPropagation();
 		if (panel === 'left') {
 			this.leftPanelCollapsed = !this.leftPanelCollapsed;
+			if (this.compact) this.rightPanelCollapsed = true;
 		} else {
 			this.rightPanelCollapsed = !this.rightPanelCollapsed;
+			if (this.compact) this.leftPanelCollapsed = true;
 		}
 		this.#scheduleCanvasResize();
 	};

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
+	import { Axis3d } from '@lucide/svelte';
 
 	let {
 		unitRealLength,
@@ -14,12 +15,12 @@
 	} = $props();
 </script>
 
-<section class="mt-6 space-y-3">
-	<h2 class="text-sm font-semibold">{$_('calibration.title')}</h2>
-	<label class="block text-xs text-zinc-600">
+<section class="space-y-3">
+	<h2 class="section-title"><Axis3d size={16} />{$_('calibration.title')}</h2>
+	<label class="field-row">
 		{$_('calibration.unitRealLength')}
 		<input
-			class="mt-1 h-9 w-full rounded border border-zinc-300 px-2 text-sm"
+			class="number-field"
 			min="0.0001"
 			onchange={(event) =>
 				onUpdateUnitRealLength((event.currentTarget as HTMLInputElement).valueAsNumber)}
@@ -28,7 +29,7 @@
 			value={unitRealLength}
 		/>
 	</label>
-	<label class="flex items-center gap-2 text-sm">
+	<label class="switch-row">
 		<input
 			checked={showGrid}
 			onchange={(event) => onUpdateShowGrid((event.currentTarget as HTMLInputElement).checked)}

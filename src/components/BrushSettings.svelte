@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { _ } from 'svelte-i18n';
+	import { Brush, Magnet } from '@lucide/svelte';
 
 	let {
 		stroke = $bindable(),
@@ -26,59 +27,51 @@
 	} = $props();
 </script>
 
-<section class="mt-6 space-y-3">
-	<h2 class="text-sm font-semibold">{$_('brush.title')}</h2>
-	<label class="block text-xs text-zinc-600">
+<section class="space-y-3">
+	<h2 class="section-title"><Brush size={16} />{$_('brush.title')}</h2>
+	<label class="field-row">
 		{$_('brush.color')}
-		<input bind:value={stroke} class="mt-1 h-9 w-full" type="color" />
+		<span class="color-field">
+			<span aria-hidden="true">{stroke}</span>
+			<input bind:value={stroke} type="color" />
+		</span>
 	</label>
-	<label class="block text-xs text-zinc-600">
+	<label class="slider-row">
 		{$_('brush.strokeWidth', { values: { value: strokeWidth } })}
-		<input
-			bind:value={strokeWidth}
-			class="mt-1 w-full"
-			max="3"
-			min="0.1"
-			step="0.1"
-			type="range"
-		/>
+		<input bind:value={strokeWidth} max="3" min="0.1" step="0.1" type="range" />
 	</label>
-	<label class="block text-xs text-zinc-600">
+	<label class="slider-row">
 		{$_('brush.simplifyTolerance', { values: { value: simplifyTolerance } })}
-		<input
-			bind:value={simplifyTolerance}
-			class="mt-1 w-full"
-			max="5"
-			min="0"
-			step="0.5"
-			type="range"
-		/>
+		<input bind:value={simplifyTolerance} max="5" min="0" step="0.5" type="range" />
 	</label>
-	<label class="flex items-center gap-2 text-sm">
+	<label class="switch-row">
 		<input bind:checked={smoothDrawnPath} type="checkbox" />
 		{$_('brush.smoothDrawnPath')}
 	</label>
-	<label class="flex items-center gap-2 text-sm">
+</section>
+
+<section class="space-y-3">
+	<h2 class="section-title"><Magnet size={16} />{$_('brush.snapping')}</h2>
+	<label class="switch-row">
 		<input bind:checked={snapToGridPoints} type="checkbox" />
 		{$_('brush.snapToGridPoints')}
 	</label>
-	<label class="flex items-center gap-2 text-sm">
+	<label class="switch-row">
 		<input bind:checked={snapClosedPaths} type="checkbox" />
 		{$_('brush.snapClosedPaths')}
 	</label>
-	<label class="flex items-center gap-2 text-sm">
+	<label class="switch-row">
 		<input bind:checked={snapOrthogonalControlPoints} type="checkbox" />
 		{$_('brush.snapOrthogonalControlPoints')}
 	</label>
-	<label class="flex items-center gap-2 text-sm">
+	<label class="switch-row">
 		<input bind:checked={snapCollinearControlPoints} type="checkbox" />
 		{$_('brush.snapCollinearControlPoints')}
 	</label>
-	<label class="block text-xs text-zinc-600">
+	<label class="slider-row">
 		{$_('brush.closedPathSnapDistance', { values: { value: closedPathSnapDistance } })}
 		<input
 			bind:value={closedPathSnapDistance}
-			class="mt-1 w-full"
 			disabled={!snapClosedPaths && !snapToGridPoints}
 			max="38"
 			min="4"
@@ -86,11 +79,10 @@
 			type="range"
 		/>
 	</label>
-	<label class="block text-xs text-zinc-600">
+	<label class="slider-row">
 		{$_('brush.snapAngleTolerance', { values: { value: snapAngleTolerance } })}
 		<input
 			bind:value={snapAngleTolerance}
-			class="mt-1 w-full"
 			disabled={!snapOrthogonalControlPoints && !snapCollinearControlPoints}
 			max="30"
 			min="5"

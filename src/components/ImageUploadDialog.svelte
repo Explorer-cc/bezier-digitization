@@ -130,7 +130,7 @@
 
 {#if open}
 	<div
-		class="fixed inset-0 z-50 grid place-items-center bg-zinc-950/45 p-4 backdrop-blur-[2px]"
+		class="modal-shade fixed inset-0 z-50 grid place-items-center bg-slate-950/35 p-4 backdrop-blur-sm"
 		onclick={(event) => {
 			if (event.currentTarget === event.target) closeDialog();
 		}}
@@ -140,7 +140,7 @@
 			bind:this={dialogPanel}
 			aria-labelledby="image-upload-title"
 			aria-modal="true"
-			class="w-full max-w-[520px] overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl shadow-zinc-950/20"
+			class="import-dialog max-h-full w-full max-w-[500px] overflow-y-auto rounded-3xl bg-white shadow-2xl shadow-slate-950/20"
 			role="dialog"
 		>
 			<header class="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-4">
@@ -152,7 +152,7 @@
 				</div>
 				<button
 					aria-label={$_('imageUpload.close')}
-					class="grid h-8 w-8 shrink-0 place-items-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
+					class="action size-8 shrink-0 p-0"
 					onclick={closeDialog}
 					type="button"
 				>
@@ -171,10 +171,10 @@
 				<div
 					bind:this={dropZone}
 					aria-label={$_('imageUpload.dropZoneLabel')}
-					class={`group relative flex min-h-56 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-dashed px-8 py-10 text-center outline-none transition-all focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
+					class={`drop-zone group flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-8 text-center focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
 						isDragging
-							? 'scale-[1.01] border-blue-500 bg-blue-50 shadow-inner'
-							: 'border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100/70'
+							? 'border-blue-500 bg-blue-50'
+							: 'border-slate-300 bg-slate-50 hover:border-blue-400 hover:bg-blue-50/60'
 					}`}
 					onclick={() => fileInput?.click()}
 					ondragenter={handleDragOver}
@@ -190,9 +190,8 @@
 					role="button"
 					tabindex="0"
 				>
-					<div class="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-blue-300 to-transparent opacity-0 transition-opacity group-hover:opacity-100"></div>
 					<div
-						class={`grid h-14 w-14 place-items-center rounded-2xl border shadow-sm transition-colors ${
+						class={`grid h-14 w-14 place-items-center rounded-2xl border shadow-sm motion-safe:transition-colors ${
 							isDragging
 								? 'border-blue-200 bg-blue-600 text-white'
 								: 'border-zinc-200 bg-white text-zinc-700'
@@ -204,14 +203,14 @@
 						{isDragging ? $_('imageUpload.releaseToUpload') : $_('imageUpload.dropHere')}
 					</p>
 					<p class="mt-1.5 text-xs leading-5 text-zinc-500">{$_('imageUpload.formats')}</p>
-					<div class="my-4 flex w-full max-w-64 items-center gap-3 text-[11px] uppercase tracking-wider text-zinc-400">
+					<div
+						class="my-4 flex w-full max-w-64 items-center gap-3 text-[11px] tracking-wider text-zinc-400 uppercase"
+					>
 						<span class="h-px flex-1 bg-zinc-200"></span>
 						{$_('imageUpload.or')}
 						<span class="h-px flex-1 bg-zinc-200"></span>
 					</div>
-					<span
-						class="inline-flex h-9 items-center gap-2 rounded-md bg-zinc-950 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-zinc-800"
-					>
+					<span class="action primary">
 						<Upload size={15} />
 						{$_('imageUpload.chooseFile')}
 					</span>
@@ -220,7 +219,10 @@
 				<div class="mt-4 flex items-center justify-center gap-2 text-xs text-zinc-500">
 					<ClipboardPaste size={14} />
 					<span>{$_('imageUpload.pasteHint')}</span>
-					<kbd class="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-700 shadow-sm">Ctrl+V</kbd>
+					<kbd
+						class="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-700 shadow-sm"
+						>Ctrl+V</kbd
+					>
 				</div>
 				{#if errorKey}
 					<p class="mt-3 text-center text-xs font-medium text-red-600" role="alert">

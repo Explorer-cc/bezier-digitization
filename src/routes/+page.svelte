@@ -36,6 +36,7 @@
 
 	onMount(() => {
 		loadBrushSettings(model);
+		const unwatchViewport = layout.watchViewport();
 		let disposed = false;
 		void import('paper').then(({ default: paper }) => {
 			if (disposed) return;
@@ -50,6 +51,7 @@
 		});
 		return () => {
 			disposed = true;
+			unwatchViewport();
 			layout.destroy();
 			runtime?.destroy();
 		};
@@ -65,15 +67,16 @@
 	<title>{$_('app.title')}</title>
 </svelte:head>
 
-<main class="flex h-screen flex-col overflow-hidden bg-zinc-100 text-zinc-950">
+<main class="workbench flex h-dvh flex-col overflow-hidden">
 	<Header onSelectImageFile={(file) => runtime?.loadImage(file)} />
 
-	<div class="grid min-h-0 flex-1" style:grid-template-columns={layout.workspaceGridColumns}>
-		<aside
-			class={`min-h-0 overflow-y-auto border-r border-zinc-300 bg-white p-4 ${
-				layout.leftPanelCollapsed ? 'pointer-events-none invisible' : ''
-			}`}
-		>
+	<div
+		class="workspace"
+		class:compact={layout.compact}
+		class:resizing={layout.resizingPanel !== null}
+		style:grid-template-columns={layout.workspaceGridColumns}
+	>
+		<aside id="tool-panel" class="surface side-panel tool-panel" inert={layout.leftPanelCollapsed}>
 			<Toolbar
 				activeTool={model.activeTool}
 				canUndo={model.canUndo}
@@ -81,24 +84,6 @@
 				onSetTool={(mode) => runtime?.setTool(mode)}
 				onUndo={() => editor.restore('undo')}
 				onRedo={() => editor.restore('redo')}
-			/>
-			<BrushSettings
-				bind:stroke={model.stroke}
-				bind:strokeWidth={model.strokeWidth}
-				bind:simplifyTolerance={model.simplifyTolerance}
-				bind:smoothDrawnPath={model.smoothDrawnPath}
-				bind:snapToGridPoints={model.snapToGridPoints}
-				bind:snapClosedPaths={model.snapClosedPaths}
-				bind:snapOrthogonalControlPoints={model.snapOrthogonalControlPoints}
-				bind:snapCollinearControlPoints={model.snapCollinearControlPoints}
-				bind:snapAngleTolerance={model.snapAngleTolerance}
-				bind:closedPathSnapDistance={model.closedPathSnapDistance}
-			/>
-			<CalibrationSettings
-				unitRealLength={model.coordinateSystem.unitRealLength}
-				showGrid={model.showGrid}
-				onUpdateUnitRealLength={editor.updateUnitRealLength}
-				onUpdateShowGrid={editor.updateShowGrid}
 			/>
 			<ObjectPropertiesPanel
 				selectedImage={model.selectedImage}
@@ -120,11 +105,31 @@
 							: 'status.pathStrokeWidthUpdated'
 					)}
 			/>
+			<BrushSettings
+				bind:stroke={model.stroke}
+				bind:strokeWidth={model.strokeWidth}
+				bind:simplifyTolerance={model.simplifyTolerance}
+				bind:smoothDrawnPath={model.smoothDrawnPath}
+				bind:snapToGridPoints={model.snapToGridPoints}
+				bind:snapClosedPaths={model.snapClosedPaths}
+				bind:snapOrthogonalControlPoints={model.snapOrthogonalControlPoints}
+				bind:snapCollinearControlPoints={model.snapCollinearControlPoints}
+				bind:snapAngleTolerance={model.snapAngleTolerance}
+				bind:closedPathSnapDistance={model.closedPathSnapDistance}
+			/>
+			<CalibrationSettings
+				unitRealLength={model.coordinateSystem.unitRealLength}
+				showGrid={model.showGrid}
+				onUpdateUnitRealLength={editor.updateUnitRealLength}
+				onUpdateShowGrid={editor.updateShowGrid}
+			/>
 		</aside>
 
-		<div class="grid place-items-center border-r border-zinc-300 bg-zinc-100">
+		<div class="panel-rail left-rail">
 			<button
-				class="grid h-7 w-7 place-items-center rounded border border-zinc-300 bg-white shadow-sm hover:bg-zinc-50"
+				class="panel-toggle"
+				aria-expanded={!layout.leftPanelCollapsed}
+				aria-controls="tool-panel"
 				aria-label={layout.leftPanelCollapsed
 					? $_('layout.showLeftPanel')
 					: $_('layout.hideLeftPanel')}
@@ -144,11 +149,9 @@
 			role="separator"
 			aria-orientation="vertical"
 			aria-label={$_('layout.resizeLeftPanel')}
-			class={`border-r border-zinc-300 bg-zinc-100 transition-colors ${
-				layout.leftPanelCollapsed
-					? 'cursor-default opacity-60'
-					: 'cursor-col-resize hover:bg-blue-200'
-			} ${layout.resizingPanel === 'left' ? 'bg-blue-300' : ''}`}
+			class="column-grip"
+			class:active={layout.resizingPanel === 'left'}
+			aria-disabled={layout.leftPanelCollapsed}
 			onpointerdown={(event) => layout.startPanelResize('left', event)}
 		></div>
 
@@ -166,17 +169,17 @@
 			role="separator"
 			aria-orientation="vertical"
 			aria-label={$_('layout.resizeRightPanel')}
-			class={`border-l border-zinc-300 bg-zinc-100 transition-colors ${
-				layout.rightPanelCollapsed
-					? 'cursor-default opacity-60'
-					: 'cursor-col-resize hover:bg-blue-200'
-			} ${layout.resizingPanel === 'right' ? 'bg-blue-300' : ''}`}
+			class="column-grip"
+			class:active={layout.resizingPanel === 'right'}
+			aria-disabled={layout.rightPanelCollapsed}
 			onpointerdown={(event) => layout.startPanelResize('right', event)}
 		></div>
 
-		<div class="grid place-items-center border-l border-zinc-300 bg-zinc-100">
+		<div class="panel-rail right-rail">
 			<button
-				class="grid h-7 w-7 place-items-center rounded border border-zinc-300 bg-white shadow-sm hover:bg-zinc-50"
+				class="panel-toggle"
+				aria-expanded={!layout.rightPanelCollapsed}
+				aria-controls="export-panel"
 				aria-label={layout.rightPanelCollapsed
 					? $_('layout.showRightPanel')
 					: $_('layout.hideRightPanel')}
@@ -196,9 +199,9 @@
 
 		<aside
 			bind:this={layout.rightPanelHost}
-			class={`flex min-h-0 flex-col border-l border-zinc-300 bg-white ${
-				layout.rightPanelCollapsed ? 'pointer-events-none invisible' : ''
-			}`}
+			id="export-panel"
+			class="surface side-panel export-panel"
+			inert={layout.rightPanelCollapsed}
 		>
 			<div
 				class="min-h-0 shrink-0 overflow-hidden"
@@ -206,7 +209,7 @@
 			>
 				<CurveListPanel
 					curves={model.curves}
-					selectedCurveIds={model.selectedCurveIds}
+					selectedCurveIdSet={model.selectedCurveIdSet}
 					onSelectAllCurves={() =>
 						editor.selection.selectCurves(model.curves.map((curve) => curve.id))}
 					onClearCurveSelection={() => editor.selection.selectCurves([])}

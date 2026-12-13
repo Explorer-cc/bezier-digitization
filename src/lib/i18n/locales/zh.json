@@ -35,6 +35,7 @@
 	},
 	"brush": {
 		"title": "画笔",
+		"snapping": "吸附",
 		"color": "颜色",
 		"strokeWidth": "线宽 {value}pt",
 		"simplifyTolerance": "简化容差 {value}",
@@ -64,7 +65,6 @@
 		"fitToCanvas": "适配画布",
 		"resetTransform": "重置变换",
 		"selectedPaths": "已选择 {count} 条路径",
-		"pathObject": "路径对象",
 		"bezierSegmentCount": "Bezier 段数 {count}",
 		"closedPath": "闭合路径",
 		"openPath": "开放路径",
@@ -73,8 +73,7 @@
 		"color": "颜色",
 		"colorBatch": "颜色（批量）",
 		"strokeWidth": "线宽 {value}pt",
-		"strokeWidthBatch": "线宽 {value}pt（批量）",
-		"noneSelected": "未选中对象"
+		"strokeWidthBatch": "线宽 {value}pt（批量）"
 	},
 	"curves": {
 		"title": "曲线",
@@ -86,6 +85,7 @@
 		"noneSelected": "未选择曲线",
 		"segmentCount": "{count} 段",
 		"empty": "暂无曲线",
+		"emptyHint": "用画笔或描点工具绘制第一条曲线",
 		"defaultName": "曲线 {count}"
 	},
 	"export": {
@@ -93,6 +93,7 @@
 		"format": "导出格式",
 		"precision": "小数位数",
 		"codeOutput": "代码输出",
+		"empty": "绘制或选择曲线后，路径代码会显示在这里。",
 		"copy": "复制",
 		"download": "下载",
 		"resizeCurvesPanel": "调整曲线区域高度",
