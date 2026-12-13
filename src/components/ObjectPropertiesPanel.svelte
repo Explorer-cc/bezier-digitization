@@ -7,7 +7,6 @@
 		selectedImage,
 		selectedCurves,
 		selectedCurveObject,
-		onStartImageOpacityEdit,
 		onUpdateImageOpacity,
 		onCommitImageOpacityEdit,
 		onToggleImageLock,
@@ -21,7 +20,6 @@
 		selectedImage: CanvasImage | null;
 		selectedCurves: CurvePath[];
 		selectedCurveObject: CurvePath | null;
-		onStartImageOpacityEdit: () => void;
 		onUpdateImageOpacity: (value: number) => void;
 		onCommitImageOpacityEdit: () => void;
 		onToggleImageLock: () => void;
@@ -56,7 +54,6 @@
 						step="0.05"
 						type="range"
 						value={selectedImage.opacity}
-						onpointerdown={onStartImageOpacityEdit}
 						oninput={(event) =>
 							onUpdateImageOpacity(Number((event.currentTarget as HTMLInputElement).value))}
 						onchange={onCommitImageOpacityEdit}

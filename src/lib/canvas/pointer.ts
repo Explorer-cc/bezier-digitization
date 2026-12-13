@@ -129,6 +129,14 @@ export function bindPointer(scope: paper.PaperScope, editor: CanvasEditor, rende
 		document.body.classList.remove('cursor-pan-tool');
 	}
 
+	function cancelGesture() {
+		if (gesture?.kind === 'pan') clearGesture();
+		else if (gesture) editor.restore('cancel');
+	}
+
+	scope.view.element.addEventListener('pointercancel', cancelGesture);
+	window.addEventListener('blur', cancelGesture);
+
 	function finishCurve(handle: CurveHandle) {
 		const curve = state.selectedCurveObject;
 		if (!state.snapClosedPaths || curve?.id !== handle.curveId) return;
@@ -165,6 +173,8 @@ export function bindPointer(scope: paper.PaperScope, editor: CanvasEditor, rende
 			return gesture?.kind === 'calibration' ? gesture.handle : null;
 		},
 		destroy() {
+			scope.view.element.removeEventListener('pointercancel', cancelGesture);
+			window.removeEventListener('blur', cancelGesture);
 			clearGesture();
 			drawing.cancelDraft();
 			tool.remove();

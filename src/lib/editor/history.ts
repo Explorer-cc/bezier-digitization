@@ -12,6 +12,7 @@ type EditorSnapshot = Pick<
 >;
 
 export type HistoryState = EditorSnapshot & Pick<EditorState, 'canUndo' | 'canRedo'>;
+export type HistoryAction = 'undo' | 'redo' | 'cancel';
 
 // Copy plain data explicitly: the live editor can contain nested reactive proxies.
 function snapshot(state: EditorSnapshot): EditorSnapshot {
@@ -82,19 +83,24 @@ export function createHistory(state: HistoryState) {
 		return true;
 	}
 
-	function restore(from: EditorSnapshot[], to: EditorSnapshot[]): boolean {
+	function restore(action: HistoryAction): HistoryAction | null {
+		// An interrupted edit belongs to neither stack, even on an empty canvas.
+		if (pending) {
+			Object.assign(state, pending);
+			pending = null;
+			return 'cancel';
+		}
+		if (action === 'cancel') return null;
+
+		const from = action === 'undo' ? undoStack : redoStack;
+		const to = action === 'undo' ? redoStack : undoStack;
 		const target = from.pop();
-		if (!target) return false;
+		if (!target) return null;
 		to.push(snapshot(state));
 		Object.assign(state, target);
 		updateFlags();
-		return true;
+		return action;
 	}
 
-	return {
-		begin,
-		commit,
-		undo: () => restore(undoStack, redoStack),
-		redo: () => restore(redoStack, undoStack)
-	};
+	return { begin, commit, restore };
 }

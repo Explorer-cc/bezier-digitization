@@ -83,7 +83,9 @@ Supported reference-image import methods:
 - image drag-and-drop
 - clipboard paste
 
-Supported image formats depend on browser support for common web image types.
+If the browser cannot decode a new image, the editor reports the error and keeps the existing image, including its position, size, rotation and opacity.
+
+Each successful import or replacement is one undo step. Pressing `Ctrl+Z` while dragging an anchor, image or calibration handle cancels only that drag. Press it again to undo the previous edit.
 
 ## Export Formats
 

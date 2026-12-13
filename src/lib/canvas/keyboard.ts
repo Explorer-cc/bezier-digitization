@@ -41,11 +41,13 @@ export function bindKeyboard(editor: CanvasEditor, view: paper.View, cancelDraft
 		}
 		if (command || key === 'escape' || key === 'delete' || key === 'backspace') finishNudge();
 		if (key === 'escape') {
+			if (editor.restore('cancel')) return event.preventDefault();
 			if (state.activeTool === 'point' && cancelDraft())
 				state.setStatus('status.pointDraftCanceled');
 			else if (state.selectedObject) editor.selection.clear();
 			else return;
 		} else if (key === 'delete' || key === 'backspace') {
+			editor.restore('cancel');
 			if (state.selectedImage) editor.removeImage();
 			else if (state.selectedCurveIds.length) editor.removeSelectedCurves();
 			else return;

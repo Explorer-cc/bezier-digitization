@@ -55,11 +55,11 @@ describe('editor history', () => {
 		expect(history.commit()).toBe(true);
 		expect(history.commit()).toBe(false);
 		expect(state.canUndo).toBe(true);
-		expect(history.undo()).toBe(true);
+		expect(history.restore('undo')).toBe('undo');
 		expect(state.curves[0].segments[0].control1.x).toBe(2);
 		expect(state.canUndo).toBe(false);
-		expect(history.undo()).toBe(false);
-		expect(history.redo()).toBe(true);
+		expect(history.restore('undo')).toBeNull();
+		expect(history.restore('redo')).toBe('redo');
 		expect(state.curves[0].segments[0].control1.x).toBe(7);
 		expect(state.canRedo).toBe(false);
 	});
@@ -82,10 +82,39 @@ describe('editor history', () => {
 		history.commit();
 		const edited = structuredClone(state);
 
-		history.undo();
+		history.restore('undo');
 		expect(state).toEqual({ ...makeState(), canRedo: true });
-		history.redo();
+		history.restore('redo');
 		expect(state).toEqual(edited);
+	});
+
+	it('cancels a live drag before traversing history, even without a previous edit', () => {
+		const state = makeState();
+		const history = createHistory(state);
+		history.begin();
+		state.image!.x = 60;
+		expect(history.restore('undo')).toBe('cancel');
+		expect(state).toEqual(makeState());
+		expect(history.commit()).toBe(false);
+
+		history.begin();
+		state.image!.x = 20;
+		history.commit();
+		history.begin();
+		state.image!.x = 40;
+		expect(history.restore('undo')).toBe('cancel');
+		expect(state.image!.x).toBe(20);
+		expect(state.canRedo).toBe(false);
+		expect(history.restore('undo')).toBe('undo');
+		expect(state.image!.x).toBe(5);
+
+		history.begin();
+		state.image!.x = 80;
+		expect(history.restore('redo')).toBe('cancel');
+		expect(state.image!.x).toBe(5);
+		expect(state.canRedo).toBe(true);
+		expect(history.restore('redo')).toBe('redo');
+		expect(state.image!.x).toBe(20);
 	});
 
 	it('retains redo across a reverted gesture but discards it on a new branch', () => {
@@ -94,22 +123,22 @@ describe('editor history', () => {
 		history.begin();
 		state.imageNaturalSize = { width: 1024, height: 768 };
 		expect(history.commit()).toBe(true);
-		history.undo();
+		history.restore('undo');
 		history.begin();
 		state.selectedCurveIds = [];
 		state.selectedCurveIds = ['c'];
 		expect(history.commit()).toBe(false);
 		expect(state.canUndo).toBe(false);
 		expect(state.canRedo).toBe(true);
-		expect(history.redo()).toBe(true);
+		expect(history.restore('redo')).toBe('redo');
 		expect(state.imageNaturalSize).toEqual({ width: 1024, height: 768 });
 
-		history.undo();
+		history.restore('undo');
 		history.begin();
 		state.selectedCurveIds = [];
 		expect(history.commit()).toBe(true);
 		expect(state.canRedo).toBe(false);
-		expect(history.redo()).toBe(false);
+		expect(history.restore('redo')).toBeNull();
 		expect(state.imageNaturalSize).toEqual({ width: 800, height: 600 });
 	});
 });

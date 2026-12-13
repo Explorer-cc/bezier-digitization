@@ -89,7 +89,6 @@
 				selectedImage={model.selectedImage}
 				selectedCurves={model.selectedCurves}
 				selectedCurveObject={model.selectedCurveObject}
-				onStartImageOpacityEdit={editor.begin}
 				onUpdateImageOpacity={editor.updateOpacity}
 				onCommitImageOpacityEdit={() => editor.finish('status.imageOpacityUpdated')}
 				onToggleImageLock={editor.toggleImageLock}

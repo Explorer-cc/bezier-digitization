@@ -12,7 +12,6 @@ interface SceneLayers {
 	selection: paper.Layer;
 }
 
-type ImageSize = { width: number; height: number };
 type CalibrationHandle = 'origin' | 'unit';
 interface RenderedCurve {
 	path: paper.Path;
@@ -26,8 +25,7 @@ export interface Renderer {
 	drawCalibration(activeHandle?: CalibrationHandle | null): void;
 	redrawCurves(): void;
 	updateSelectedCurveStyles(): void;
-	syncReferenceRasterToImageState(): void;
-	loadReference(src: string, onLoad: (size: ImageSize) => void): void;
+	syncReferenceRasterToImageState(decoded?: HTMLImageElement): void;
 	syncLayerOrder(): void;
 	destroy(): void;
 }
@@ -56,28 +54,34 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 	function removeReference() {
 		if (!referenceRaster) return;
 		referenceRaster.onLoad = null;
+		referenceRaster.onError = null;
 		referenceRaster.remove();
 		referenceRaster = null;
 	}
 
-	function loadReference(src: string, onLoad: (size: ImageSize) => void) {
-		removeReference();
-		const raster = new paper.Raster({ source: src, parent: layers.reference });
-		referenceRaster = raster;
-		raster.onLoad = () => {
-			raster.onLoad = null;
-			if (referenceRaster !== raster || state.image?.src !== src) return;
-			onLoad({ width: raster.width, height: raster.height });
-		};
-	}
-
-	function syncReferenceRasterToImageState() {
+	function syncReferenceRasterToImageState(decoded?: HTMLImageElement) {
 		const { image } = state;
-		if (!image) {
-			removeReference();
-		} else if (!referenceRaster || referenceRaster.source !== image.src) {
-			loadReference(image.src, syncReferenceRasterToImageState);
-		} else if (referenceRaster.loaded) {
+		if (referenceRaster && referenceRaster.source !== image?.src) removeReference();
+		if (image && !referenceRaster) {
+			const raster = new paper.Raster({ parent: layers.reference });
+			referenceRaster = raster;
+			if (decoded) {
+				raster.image = decoded;
+			} else {
+				// History stores the original blob URL, not a decoded bitmap per edit.
+				raster.onLoad = () => {
+					raster.onLoad = null;
+					raster.onError = null;
+					syncReferenceRasterToImageState();
+				};
+				raster.onError = () => {
+					removeReference();
+					state.setStatus('status.imageLoadFailed', { name: image.name });
+				};
+				raster.source = image.src;
+			}
+		}
+		if (image && referenceRaster?.loaded) {
 			const naturalSize = state.imageNaturalSize ?? referenceRaster;
 			const minSize = 24 / paper.view.zoom;
 			const center = new paper.Point(getImageCenter(image));
@@ -243,10 +247,9 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 				continue;
 			}
 			const path = createCurvePath(curve, selected);
-			if (rendered) {
-				path.insertAbove(rendered.path);
-				rendered.path.remove();
-			}
+			rendered?.path.remove();
+			// A restored curve may belong below paths that never left the layer.
+			layers.curves.insertChild(next.size, path);
 			next.set(curve.id, { path, curve });
 		}
 		for (const [id, rendered] of renderedCurves) {
@@ -258,7 +261,7 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 
 	function createCurvePath(curve: CurvePath, selected: boolean) {
 		const path = new paper.Path({
-			parent: layers.curves,
+			insert: false,
 			data: { curveId: curve.id, objectType: 'curve' }
 		});
 		if (curve.segments.length) path.moveTo(curve.segments[0].start);
@@ -309,7 +312,6 @@ export function createRenderer(paper: paper.PaperScope, state: EditorState): Ren
 		redrawCurves,
 		updateSelectedCurveStyles,
 		syncReferenceRasterToImageState,
-		loadReference,
 		syncLayerOrder,
 		destroy
 	};

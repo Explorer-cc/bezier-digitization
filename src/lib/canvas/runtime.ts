@@ -33,11 +33,13 @@ export function mountCanvas(
 	const unbindKeyboard = bindKeyboard(editor, view, pointer.drawing.cancelDraft);
 	// A replaced blob can still be referenced by either stack until teardown.
 	const urls = new Set<string>();
+	let pendingImport: string | null = null;
 	let resizeFrame = 0;
 
 	function render(change: Change) {
 		switch (change) {
 			case 'restore':
+				cancelImport();
 				pointer.clearGesture();
 				renderer.syncReferenceRasterToImageState();
 				renderer.redrawCurves();
@@ -53,6 +55,7 @@ export function mountCanvas(
 				renderer.drawCalibration(pointer.calibrationHandle);
 				break;
 			case 'image':
+				if (!state.image) cancelImport();
 				renderer.syncReferenceRasterToImageState();
 				break;
 			case 'opacity':
@@ -111,30 +114,47 @@ export function mountCanvas(
 		editor.finish(mode === 'fit' ? 'status.imageFitToCanvas' : 'status.imageTransformReset');
 	}
 
-	function loadImage(file: File) {
+	function cancelImport() {
+		if (!pendingImport) return;
+		URL.revokeObjectURL(pendingImport);
+		pendingImport = null;
+	}
+
+	async function loadImage(file: File) {
+		cancelImport();
 		const src = URL.createObjectURL(file);
+		pendingImport = src;
+		const decoded = new Image();
+		decoded.src = src;
+		const loaded = await decoded.decode().then(
+			() => true,
+			() => false
+		);
+		// A newer import, undo or teardown may have invalidated this request.
+		if (pendingImport !== src) return;
+		if (!loaded || !decoded.naturalWidth || !decoded.naturalHeight) {
+			cancelImport();
+			state.setStatus('status.imageLoadFailed', { name: file.name });
+			return;
+		}
+
+		pendingImport = null;
 		urls.add(src);
-		const image = {
+		const size = { width: decoded.naturalWidth, height: decoded.naturalHeight };
+		editor.restore('cancel');
+		editor.begin();
+		state.imageNaturalSize = size;
+		state.image = {
 			id: crypto.randomUUID(),
 			name: file.name,
 			src,
-			x: 0,
-			y: 0,
-			width: 0,
-			height: 0,
-			rotation: 0,
+			...fitImage(size, view.center, view.bounds),
 			opacity: 0.65,
 			locked: false
 		};
-		state.imageNaturalSize = null;
-		state.image = image;
-		renderer.loadReference(src, (size) => {
-			state.imageNaturalSize = size;
-			state.image = { ...image, ...fitImage(size, view.center, view.bounds) };
-			editor.selection.selectImage();
-			renderer.syncReferenceRasterToImageState();
-			state.setStatus('status.imageLoaded', { name: file.name });
-		});
+		renderer.syncReferenceRasterToImageState(decoded);
+		editor.selection.selectImage();
+		editor.finish('status.imageLoaded', { name: file.name });
 	}
 
 	const observer = new ResizeObserver(scheduleResize);
@@ -144,6 +164,7 @@ export function mountCanvas(
 	resize(true);
 
 	function destroy() {
+		cancelImport();
 		observer.disconnect();
 		cancelAnimationFrame(resizeFrame);
 		unbindKeyboard();

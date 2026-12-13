@@ -1,6 +1,6 @@
 import { moveOrigin, moveUnit } from '../core/coordinate';
 import type { CubicBezierSegment, CurvePath, ImageTransformSnapshot, Point } from '../core/types';
-import { createHistory } from './history';
+import { createHistory, type HistoryAction } from './history';
 import { createSelection } from './selection';
 import type { EditorState, StatusDescriptor } from './state.svelte';
 
@@ -18,10 +18,12 @@ export function createEditor(
 		if (history.commit()) state.setStatus(key, values);
 	}
 
-	function restore(direction: 'undo' | 'redo') {
-		if (!history[direction]()) return;
+	function restore(action: HistoryAction) {
+		const applied = history.restore(action);
+		if (!applied) return false;
 		render('restore');
-		state.setStatus(`status.${direction}`);
+		state.setStatus(`status.${applied}`);
+		return true;
 	}
 
 	function addCurve(segments: CubicBezierSegment[], closed: boolean) {
@@ -104,7 +106,7 @@ export function createEditor(
 	}
 
 	function updateOpacity(opacity: number) {
-		if (!state.selectedImage) return;
+		if (!state.selectedImage || state.selectedImage.opacity === opacity) return;
 		history.begin();
 		state.image = { ...state.selectedImage, opacity };
 		render('opacity');
@@ -199,8 +201,8 @@ export interface CanvasEditor {
 		clear(): void;
 	};
 	begin(): void;
-	finish(key: string): void;
-	restore(direction: 'undo' | 'redo'): void;
+	finish(key: string, values?: StatusDescriptor['values']): void;
+	restore(action: HistoryAction): boolean;
 	addCurve(segments: CubicBezierSegment[], closed: boolean): void;
 	replaceCurve(curve: CurvePath): void;
 	removeSelectedCurves(): void;

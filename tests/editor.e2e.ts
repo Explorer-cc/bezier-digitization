@@ -154,6 +154,59 @@ test('grid, control angle and endpoint snapping; undo one drag and redo closure'
 	await expect(code(page)).toHaveValue(/^g:Dpath.*"cl"/);
 });
 
+test('undo during a drag cancels only that drag and leaves the next edit independent', async ({
+	page
+}) => {
+	const [x, y] = await center(page.locator('canvas'));
+	await page.mouse.move(x + 100, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 200, y);
+	await expect(page.getByText('每 200 px 对应的单位数')).toBeVisible();
+	await page.keyboard.press('Control+z');
+	await expect(page.getByText('已取消本次编辑')).toBeVisible();
+	await page.mouse.up();
+	await expect(page.getByText('每 100 px 对应的单位数')).toBeVisible();
+	await expect(button(page, '撤销')).toBeDisabled();
+
+	await trace(page, line);
+	await page.mouse.move(x + 100, y - 100);
+	await page.mouse.down();
+	await page.mouse.move(x + 180, y - 150);
+	await expect(code(page)).toHaveValue(/\(1\.8,1\.5\);$/);
+	await page.keyboard.press('Control+z');
+	await page.mouse.move(x + 120, y - 50);
+	await page.mouse.up();
+	await expect(code(page)).toHaveValue(tikz);
+	await expect(button(page, '恢复')).toBeDisabled();
+
+	await trace(page, [
+		[-200, 100],
+		[100, 100]
+	]);
+	await page.keyboard.press('Control+z');
+	await expect(code(page)).toHaveValue(tikz);
+	await page.keyboard.press('Control+z');
+	await expect(page.getByText('暂无曲线')).toBeVisible();
+	await page.keyboard.press('Control+y');
+	await expect(code(page)).toHaveValue(tikz);
+});
+
+test('undoing deletion keeps the top curve selectable at an intersection', async ({ page }) => {
+	await trace(page, line);
+	await trace(page, [
+		[50, -200],
+		[50, 100]
+	]);
+	const [x, y] = await center(page.locator('canvas'));
+	await page.mouse.click(x - 150, y - 100);
+	await expect(code(page)).toHaveValue(tikz);
+	await page.keyboard.press('Delete');
+	await page.keyboard.press('Control+z');
+	await expect(code(page)).toHaveValue(tikz);
+	await page.mouse.click(x + 50, y - 100);
+	await expect(code(page)).toHaveValue(/^\\draw\[\] \(0\.5,2\)/);
+});
+
 test('brush, draft cancellation, closed point path, batch width and deletion', async ({ page }) => {
 	const [x, y] = await center(page.locator('canvas'));
 	await button(page, '描点').click();
@@ -223,6 +276,8 @@ test('rotated image, proportional resize, lock, pan, reset and deletion', async 
 	await drag(page, [x, y + 120], [x, y + 240]);
 	await page.keyboard.up('Shift');
 	await expect.poll(() => redAt(page, 80, 170)).toBe(true);
+	await importBrokenImage(page);
+	await expect.poll(() => redAt(page, 80, 170)).toBe(true);
 	await button(page, '重置变换').click();
 	await button(page, '未锁定').click();
 	await drag(page, [x - 40, y + 20], [x + 30, y + 20]);
@@ -235,7 +290,64 @@ test('rotated image, proportional resize, lock, pan, reset and deletion', async 
 	await expect.poll(() => redAt(page, 60, 20)).toBe(true);
 });
 
-test('replacement by drop retains prior image for grouped nudge undo, clipboard paste', async ({
+async function importBrokenImage(page: Page) {
+	await button(page, '上传图片').click();
+	await page.locator('input[type=file]').setInputFiles({
+		name: 'broken.png',
+		mimeType: 'image/png',
+		buffer: Buffer.from('not a PNG')
+	});
+	await expect(page.getByText(/无法载入参考图：broken\.png/)).toBeVisible();
+}
+
+test('a failed import leaves the old image, its edits and both history stacks intact', async ({
+	page
+}) => {
+	await importBrokenImage(page);
+	await expect(button(page, '撤销')).toBeDisabled();
+	await expect(page.getByText('参考图对象')).toBeHidden();
+	await importImage(page);
+	const [x, y] = await center(page.locator('canvas'));
+	await drag(page, [x - 40, y + 20], [x + 20, y + 20]);
+	const opacity = page.getByRole('slider', { name: /透明度/ });
+	await opacity.press('ArrowRight');
+	await expect(opacity).toHaveValue('0.7');
+	await button(page, '未锁定').click();
+	await importBrokenImage(page);
+	await expect(button(page, '已锁定')).toBeVisible();
+	await button(page, '撤销').click();
+	await importBrokenImage(page);
+	await expect(page.getByText('red.svg', { exact: true })).toBeVisible();
+	await expect(opacity).toHaveValue('0.7');
+	await expect.poll(() => redAt(page, 160, 20)).toBe(true);
+	await button(page, '恢复').click();
+	await expect(button(page, '已锁定')).toBeVisible();
+	await button(page, '撤销').click();
+	await button(page, '撤销').click();
+	await expect(opacity).toHaveValue('0.65');
+	await expect.poll(() => redAt(page, 160, 20)).toBe(true);
+});
+
+test('touching an unchanged opacity slider does not carry its selection into another edit', async ({
+	page
+}) => {
+	await trace(page, line);
+	await importImage(page);
+	const opacity = page.getByRole('slider', { name: /透明度/ });
+	await opacity.press('Home');
+	const box = (await opacity.boundingBox())!;
+	await page.mouse.click(box.x + 6, box.y + box.height / 2);
+	await expect(opacity).toHaveValue('0.1');
+	const [x, y] = await center(page.locator('canvas'));
+	await page.mouse.click(x - 150, y - 100);
+	await expect(code(page)).toHaveValue(tikz);
+	await page.keyboard.press('Delete');
+	await page.keyboard.press('Control+z');
+	await expect(page.getByText('开放路径', { exact: true })).toBeVisible();
+	await expect(code(page)).toHaveValue(tikz);
+});
+
+test('image replacement, grouped nudges and initial import undo separately; clipboard paste', async ({
 	page,
 	context
 }) => {
@@ -263,7 +375,20 @@ test('replacement by drop retains prior image for grouped nudge undo, clipboard 
 	await expect(page.getByText('已载入参考图：blue.png')).toBeVisible();
 	await page.keyboard.press('Control+z');
 	await expect(page.getByText('red.svg', { exact: true })).toBeVisible();
+	await expect.poll(() => redAt(page, 135, 20)).toBe(true);
+	await expect.poll(() => redAt(page, -114, 30)).toBe(false);
+	await page.keyboard.press('Control+z');
 	await expect.poll(() => redAt(page, -114, 30)).toBe(true);
+	await page.keyboard.press('Control+z');
+	await expect(page.getByText('参考图对象')).toBeHidden();
+	await expect.poll(() => redAt(page, 25, 25)).toBe(false);
+	await page.keyboard.press('Control+y');
+	await expect.poll(() => redAt(page, -114, 30)).toBe(true);
+	await page.keyboard.press('Control+y');
+	await expect.poll(() => redAt(page, 135, 20)).toBe(true);
+	await page.keyboard.press('Control+y');
+	await expect(page.getByText('blue.png', { exact: true })).toBeVisible();
+	await expect.poll(() => redAt(page, 25, 25)).toBe(false);
 	await button(page, '上传图片').click();
 	await page.keyboard.press('Control+v');
 	await expect(page.getByText(/已载入参考图：.*\.png/)).toBeVisible();
